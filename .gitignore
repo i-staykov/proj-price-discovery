@@ -4,17 +4,13 @@ data/
 *.parquet
 .venv/
 
-# Only the repository-root presentation is committed.
-docs/model/*.pdf
-docs/model/*.aux
-docs/model/*.log
-docs/model/*.out
-docs/model/*.nav
-docs/model/*.snm
-docs/model/*.toc
-docs/model/*.fls
-docs/model/*.fdb_latexmk
-docs/model/*.synctex.gz
+*.aux
+*.log
+*.nav
+*.out
+*.snm
+*.toc
+*.vrb
 
 __pycache__/
 *.py[cod]
