@@ -16,14 +16,14 @@ test:
 
 check: lint test
 
-# Rebuilds the release calendar snapshot from ALFRED and the Fed meeting calendars.
-# Needs FRED_API_KEY in the environment. Run by hand: it hits api.stlouisfed.org and
-# federalreserve.gov, neither of which CI reaches, so the snapshot is a committed
-# artifact and only `load` is exercised by the tests.
+# Rebuilds the committed release dates from their sources. Needs FRED_API_KEY.
 calendar:
     uv run python -m pricediscovery.calendar
 
-# Regenerates every figure and every number quoted in the README from raw data.
-# Nothing may be typed into the README by hand.
+# Rebuilds every figure and number from raw prices. Downloads about 1.3 GB the first time.
 results:
-    @echo "No results yet. The analysis is preregistered; estimation has not started." && exit 1
+    uv run python -m pricediscovery.study
+
+# Tests the model on 100 made-up studies where the answer is known.
+simulate:
+    uv run python -m pricediscovery.simulate

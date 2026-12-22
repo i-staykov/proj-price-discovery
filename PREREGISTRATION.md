@@ -165,3 +165,43 @@ The count is a fixed input to one procedure here: the recovery check simulates 1
 is now 212. The 214 in the Sample and Analysis sections above is left as written, per the rule
 against editing the plan body. FOMC, a robustness input only, is **71** realised scheduled
 statements against the 45 + 29 cadence estimate that was in `docs/framings/sample.md`.
+
+### 2026-12-23: a simpler study, fixed before looking at the results
+
+Written and published together with the analysis code, before that code was run on release days.
+Until now only the nine pilot dates had been looked at, plus one Fed-day price printed in an old
+notebook. The model and decision documents named above are at commit `deca3bd`;
+`docs/decisions.md` replaces them.
+
+**Changed**
+
+1. **Size and noise assumptions.** The registered ones fail the plan's own check: 15% of simulated
+   one-hour moves exceed 500 bp, against the 5% allowed. They also left the direction of the move
+   undefined. A day's move is now drawn from a normal distribution around zero, scaled by that day's
+   own noise. The scale varies between days: its logarithm is normal, with mean `N(log 30, 1)` and
+   standard deviation `HalfNormal(1)`. The noise level has a flat prior on its logarithm. Nothing is
+   measured in absolute basis points any more, so the 500 bp check no longer applies.
+2. **Meaning of the average.** Size, noise and speed belong to each day, and the half-time is that of
+   the median day. The formula in the plan averages returns across days, where rises and falls cancel.
+3. **Calculation.** Only four unknowns remain after integrating out each day's size and noise, so the
+   posterior is computed on a grid instead of sampled. The convergence rules have nothing to apply to.
+4. **Trading filter.** The rule stays, but Binance also writes a bar for seconds without a trade, so
+   trades are counted instead of bars. Many days before 2020 will fail it. A fit on all days is
+   reported next to the main one.
+
+**Added**
+
+5. **Direction check.** In simulations where prices only become noisier after the release, without
+   any reaction, the model still reports a half-time of about 4 s. So we count how often the next
+   stretch of time continues in the direction of the move so far. The half-time is called a reaction
+   speed only if the 95% interval for the stretch from 1 to 10 s lies above 50%. If it does not, a
+   reaction faster than a second cannot be told apart from noise. An interval below 50% in a later
+   stretch is reported as overshooting.
+6. **Ordinary days.** The last weekday before each release is shown for comparison.
+7. **Resolution.** Prices come once per second, so a shorter half-time is reported as "under 1 s".
+
+**Dropped** to keep the study small: the two-component model (check 2) and the trend over the years
+(check 5).
+
+**Recovery test:** 94 of 100 simulated studies had an interval containing the true half-time, inside
+the required 90 to 99.

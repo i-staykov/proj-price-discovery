@@ -1594,6 +1594,8 @@ name = "pricediscovery"
 version = "0.0.0"
 source = { editable = "." }
 dependencies = [
+    { name = "matplotlib" },
+    { name = "numpy" },
     { name = "tzdata" },
 ]
 
@@ -1603,18 +1605,16 @@ dev = [
     { name = "ruff" },
 ]
 notebook = [
-    { name = "ipykernel" },
     { name = "jupyter" },
-    { name = "matplotlib" },
     { name = "pandas" },
     { name = "requests" },
 ]
 
 [package.metadata]
 requires-dist = [
-    { name = "ipykernel", marker = "extra == 'notebook'", specifier = ">=6" },
     { name = "jupyter", marker = "extra == 'notebook'", specifier = ">=1" },
-    { name = "matplotlib", marker = "extra == 'notebook'", specifier = ">=3.9" },
+    { name = "matplotlib", specifier = ">=3.9" },
+    { name = "numpy", specifier = ">=2" },
     { name = "pandas", marker = "extra == 'notebook'", specifier = ">=2" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8" },
     { name = "requests", marker = "extra == 'notebook'", specifier = ">=2.32" },
