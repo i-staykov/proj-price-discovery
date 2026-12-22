@@ -1,54 +1,36 @@
-"""Align one daily kline archive to a release instant.
-
-Binance Spot timestamps switch from milliseconds to microseconds on 2025-01-01.
-`tau` keys the kline opening second, not elapsed time; ADR 0004 maps horizons to
-indices. Missing seconds remain absent.
-"""
+"""Line up one day of one-second bars with a release."""
 
 from __future__ import annotations
 
-import csv
-import io
 import zipfile
 from datetime import datetime
-from math import log
 from pathlib import Path
 
-_OPEN_TIME = 0
-_CLOSE = 4
-_MICROSECONDS = 1_000_000_000_000_000
+import numpy as np
+
+_OPEN_TIME, _CLOSE, _TRADES = 0, 4, 8
 
 
-def _milliseconds(timestamp: int) -> int:
-    return timestamp // 1000 if timestamp >= _MICROSECONDS else timestamp
+def prices_around(
+    release_utc: datetime, klines_zip: Path, before: int = 300, after: int = 3600
+) -> tuple[np.ndarray, np.ndarray]:
+    """Price at each second from -before to +after, and whether a trade happened in that second.
 
+    A bar's close is known when the bar ends, so the price k seconds after the release is the close
+    of the bar that opened at k - 1. At k = 0 this is the last price before the release.
+    """
+    with zipfile.ZipFile(klines_zip) as archive, archive.open(archive.namelist()[0]) as rows:
+        opened, close, trades = np.loadtxt(
+            rows, delimiter=",", usecols=(_OPEN_TIME, _CLOSE, _TRADES), unpack=True
+        )
+    # Binance switched from milliseconds to microseconds on 2025-01-01.
+    per_second = 1e6 if opened[0] > 1e15 else 1e3
+    closed = opened / per_second + 1 - release_utc.timestamp()
 
-def _seconds(klines_zip: Path) -> list[tuple[int, float]]:
-    with zipfile.ZipFile(klines_zip) as zf:
-        raw = zf.read(zf.namelist()[0]).decode()
-    return sorted(
-        (_milliseconds(int(row[_OPEN_TIME])), float(row[_CLOSE]))
-        for row in csv.reader(io.StringIO(raw))
-    )
-
-
-def event_window(
-    release_utc: datetime,
-    klines_zip: Path,
-    window: tuple[int, int] = (-300, 3600),
-) -> dict[int, float]:
-    """Return cumulative log returns keyed by kline opening second; see ADR 0004."""
-    release_ms = round(release_utc.timestamp() * 1000)
-    seconds = _seconds(klines_zip)
-
-    before = [close for open_time_ms, close in seconds if open_time_ms < release_ms]
-    if not before:
-        raise ValueError(f"no trade before release {release_utc.isoformat()}")
-    baseline = log(before[-1])
-
-    lo, hi = window
-    return {
-        (open_time_ms - release_ms) // 1000: log(close) - baseline
-        for open_time_ms, close in seconds
-        if lo <= (open_time_ms - release_ms) // 1000 <= hi
-    }
+    seconds = np.arange(-before, after + 1)
+    latest = np.searchsorted(closed, seconds, side="right") - 1
+    if latest[0] < 0:
+        raise ValueError(f"{klines_zip.name} starts after {release_utc} minus {before} s")
+    # Quiet seconds have a bar too, with the old price and zero trades.
+    traded = np.isin(seconds, closed[trades > 0])
+    return close[latest], traded
