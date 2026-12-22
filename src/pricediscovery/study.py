@@ -1,24 +1,29 @@
-"""Run the analysis: prices in, results/results.json, figures and the README table out."""
+"""Run the analysis: prices in, results/results.json out. Then update figures, README and deck."""
 
 from __future__ import annotations
 
 import json
 from collections import Counter
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from datetime import date, timedelta
 from pathlib import Path
 
 import numpy as np
 
-from pricediscovery import figures
+from pricediscovery import report
 from pricediscovery.align import prices_around
 from pricediscovery.calendar import PRIMARY_SAMPLE, load, to_utc
 from pricediscovery.ingest import daily_klines
 from pricediscovery.model import HORIZONS, fit
 
 ROOT = Path(__file__).resolve().parents[2]
-BEFORE, AFTER = 300, 4 * 3600
 HOUR = 3600
+BEFORE, AFTER = 300, 4 * HOUR + 1
+EXAMPLE = date(2022, 11, 10)
+FLIPS = 200
+
+# Prices barely move in the first second, so the improved model starts its clock after it.
+FIRST_MOVE = 1
 
 
 def ordinary_day(day: date, release_days: set[date]) -> date:
@@ -45,10 +50,11 @@ def enough_trading(traded):
     return (window.mean(1) >= 0.95) & last_minute.any(1)
 
 
-def returns_bp(prices, horizons, baseline_seconds=1):
-    """Log returns in basis points (hundredths of a percent) since the release."""
-    baseline = prices[:, BEFORE + 1 - baseline_seconds : BEFORE + 1].mean(1, keepdims=True)
-    return 1e4 * np.log(prices[:, BEFORE + np.array(horizons)] / baseline)
+def returns_bp(prices, horizons, start=0, averaged=1):
+    """Log returns in basis points (hundredths of a percent) since `start` seconds after release."""
+    zero = BEFORE + start
+    baseline = prices[:, zero + 1 - averaged : zero + 1].mean(1, keepdims=True)
+    return 1e4 * np.log(prices[:, zero + np.array(horizons)] / baseline)
 
 
 def continuation(returns):
@@ -74,72 +80,88 @@ def typical_move(prices, seconds, seed=0):
     return {"median": np.median(moves, axis=0).tolist(), "low": low.tolist(), "high": high.tolist()}
 
 
-def half_time_row(label, returns, **options):
-    median, low, high = fit(returns, **options).half_time()
+def both_models(label, prices, horizons=HORIZONS, averaged=1, prior_sd=1.5):
+    planned = returns_bp(prices, horizons, averaged=averaged)
+    improved = returns_bp(prices, horizons, FIRST_MOVE, averaged)
     return {
         "label": label,
-        "days": len(returns),
-        "half_time_s": float(median),
-        "low_s": float(low),
-        "high_s": float(high),
+        "days": len(prices),
+        "planned": fit(planned, horizons, prior_sd, steady_noise=True).half_time().tolist(),
+        "improved": fit(improved, horizons, prior_sd).half_time().tolist(),
     }
+
+
+def one_flip(seed, planned, improved):
+    """Give every stretch of every day a random direction. That keeps how much prices move in each
+    stretch, but removes any reaction that carries on from one stretch to the next."""
+    signs = np.random.default_rng(seed).choice([-1, 1], planned.shape)
+
+    def flipped(returns):
+        return np.cumsum(signs * np.diff(returns, axis=1, prepend=0), axis=1)
+
+    planned_half_time = fit(flipped(planned), steady_noise=True).half_time()[0]
+    return float(planned_half_time), fit(flipped(improved)).score
+
+
+def flip_test(prices):
+    planned, improved = returns_bp(prices, HORIZONS), returns_bp(prices, HORIZONS, FIRST_MOVE)
+    with ProcessPoolExecutor() as pool:
+        flips = pool.map(one_flip, range(FLIPS), [planned] * FLIPS, [improved] * FLIPS)
+        planned_half_times, scores = map(np.array, zip(*flips, strict=True))
+    score = fit(improved).score
+    return {
+        "flips": FLIPS,
+        "planned_half_times": np.quantile(planned_half_times, [0.5, 0.025, 0.975]).tolist(),
+        "real_score": score,
+        "best_flipped_score": float(scores.max()),
+        "flips_as_good_as_real": int((scores >= score).sum()),
+    }
+
+
+def one_day(prices, day):
+    """Percentage change from the last price before the release, for the illustration."""
+    seconds = np.arange(-30, 121)
+    change = 100 * (prices[BEFORE + seconds] / prices[BEFORE] - 1)
+    return {"day": day.isoformat(), "seconds": seconds.tolist(), "change": change.tolist()}
 
 
 def analyse(prices, traded, types, years, fed_prices, fed_traded, ordinary_prices):
     keep = enough_trading(traded)
-    kept, kept_types = prices[keep], types[keep]
-    main = returns_bp(kept, HORIZONS)
-    main_fit = fit(main)
-    seconds = np.unique(np.geomspace(1, HOUR, 60).round().astype(int))
-
+    kept, kept_types, ordinary = prices[keep], types[keep], ordinary_prices[keep]
+    seconds = np.unique(np.r_[HORIZONS, np.geomspace(1, HOUR, 60).round()]).astype(int)
+    curve_seconds = np.geomspace(0.1, HOUR, 200)
     half_hour, four_hours = (1, 10, 60, 600, 1800), (1, 10, 60, 600, 3600, 14400)
-    checks = [
-        half_time_row("Main result", main),
-        half_time_row("Inflation (CPI) only", main[kept_types == "CPI"]),
-        half_time_row("Jobs report only", main[kept_types == "EmploymentSituation"]),
-        half_time_row("Window of 30 minutes", returns_bp(kept, half_hour), horizons=half_hour),
-        half_time_row("Window of 4 hours", returns_bp(kept, four_hours), horizons=four_hours),
-        half_time_row("Start price averaged over 10 s", returns_bp(kept, HORIZONS, 10)),
-        half_time_row("Vaguer starting assumption", main, centre_sd=3.0),
-        half_time_row("All days, no trading filter", returns_bp(prices, HORIZONS)),
-        half_time_row(
-            "Fed statements", returns_bp(fed_prices[enough_trading(fed_traded)], HORIZONS)
-        ),
-    ]
     return {
         "days": {"all": len(keep), "kept": int(keep.sum())},
         "dropped_by_year": dict(sorted(Counter(years[~keep].tolist()).items())),
-        "half_times": checks,
-        "population": {
-            name: main_fit.quantile(i, [0.5, 0.025, 0.975]).tolist()
-            for i, name in enumerate(["centre", "spread", "strength", "strength_spread"])
-        },
-        "share_done": {str(t): main_fit.share(t).tolist() for t in HORIZONS[:-1]},
+        "half_times": [
+            both_models("Main result", kept),
+            both_models("Inflation (CPI) only", kept[kept_types == "CPI"]),
+            both_models("Jobs reports only", kept[kept_types == "EmploymentSituation"]),
+            both_models("30 minutes instead of 1 hour", kept, half_hour),
+            both_models("4 hours instead of 1 hour", kept, four_hours),
+            both_models("Start price averaged over 10 s", kept, averaged=10),
+            both_models("Vaguer starting assumption", kept, prior_sd=3.0),
+            both_models("All days, no trading filter", prices),
+            both_models("Fed statements instead", fed_prices[enough_trading(fed_traded)]),
+        ],
+        "flip_test": flip_test(kept),
         "continuation": {
-            "release": continuation(main),
-            "ordinary": continuation(returns_bp(ordinary_prices[keep], HORIZONS)),
+            "release": continuation(returns_bp(kept, HORIZONS)),
+            "ordinary": continuation(returns_bp(ordinary, HORIZONS)),
+        },
+        "continuation_2_to_10s": {
+            "release": continuation(returns_bp(kept, (2, 10)))[0],
+            "ordinary": continuation(returns_bp(ordinary, (2, 10)))[0],
         },
         "seconds": seconds.tolist(),
         "typical_move": {
             "release": typical_move(kept, seconds),
-            "ordinary": typical_move(ordinary_prices[keep], seconds),
+            "ordinary": typical_move(ordinary, seconds),
         },
-        "share_curve": main_fit.share(np.geomspace(1, HOUR, 200)).T.tolist(),
+        "curve_seconds": (curve_seconds + FIRST_MOVE).tolist(),
+        "curve": fit(returns_bp(kept, HORIZONS, FIRST_MOVE)).share(curve_seconds).tolist(),
     }
-
-
-def readable(seconds: float) -> str:
-    if seconds < 1:
-        return "under 1 s"
-    return f"{seconds:.1f} s" if seconds < 10 else f"{seconds:.0f} s"
-
-
-def readme_table(results) -> str:
-    lines = ["| Version | Days | Half-time | 95% interval |", "| :-- | --: | --: | :-- |"]
-    for row in results["half_times"]:
-        middle, low, high = (readable(row[k]) for k in ("half_time_s", "low_s", "high_s"))
-        lines.append(f"| {row['label']} | {row['days']} | {middle} | {low} to {high} |")
-    return "\n".join(lines)
 
 
 def main() -> None:
@@ -157,16 +179,10 @@ def main() -> None:
     results = analyse(
         prices, traded, np.array(types), years, fed_prices, fed_traded, ordinary_prices
     )
+    results["example"] = one_day(prices[days.index(EXAMPLE)], EXAMPLE)
     (ROOT / "results").mkdir(exist_ok=True)
     (ROOT / "results/results.json").write_text(json.dumps(results, indent=1) + "\n")
-    figures.draw(results, ROOT / "figures")
-
-    readme = (ROOT / "README.md").read_text()
-    before, rest = readme.split("<!-- results -->")
-    after = rest.split("<!-- /results -->")[1]
-    block = f"<!-- results -->\n{readme_table(results)}\n<!-- /results -->"
-    (ROOT / "README.md").write_text(before + block + after)
-    print(readme_table(results))
+    report.write(ROOT)
 
 
 if __name__ == "__main__":
