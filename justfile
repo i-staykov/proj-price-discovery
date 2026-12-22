@@ -1,3 +1,8 @@
+# The analysis runs one process per core, so each should use a single thread.
+export OMP_NUM_THREADS := "1"
+export OPENBLAS_NUM_THREADS := "1"
+export VECLIB_MAXIMUM_THREADS := "1"
+
 default:
     @just --list
 
@@ -27,3 +32,7 @@ results:
 # Tests the model on 100 made-up studies where the answer is known.
 simulate:
     uv run python -m pricediscovery.simulate
+
+deck:
+    cd docs && pdflatex -halt-on-error model-explained.tex && pdflatex -halt-on-error model-explained.tex
+    mv docs/model-explained.pdf model-explained.pdf

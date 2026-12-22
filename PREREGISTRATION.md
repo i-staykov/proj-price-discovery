@@ -205,3 +205,20 @@ notebook. The model and decision documents named above are at commit `deca3bd`;
 
 **Recovery test:** 94 of 100 simulated studies had an interval containing the true half-time, inside
 the required 90 to 99.
+
+### 2026-12-23: after seeing the results
+
+1. **The direction check was not met.** From 1 to 10 s, 53% of days continue in the same direction
+   (95% interval 44 to 62%). By the rule above, the planned half-time of 8.4 s (6.9 to 10.5) is not
+   called a reaction speed.
+2. **Flip test, added.** With a random direction for every stretch of every day, the planned model
+   still gives 7.5 s. It reacts to prices becoming noisier.
+3. **Improved model, added.** Prices barely move in the first second and are jumpiest right after it.
+   So the clock starts one second later, and each stretch has its own noise level, with prior
+   `N(0, 1)` on the logarithm relative to the last stretch. This gives 1.8 s (0.8 to 4.0). None of 200
+   flipped versions of the data fits as well as the real one.
+4. **Calculation.** Both models now use the most probable values and the curvature around them, since
+   the extra noise levels do not fit on a grid. For the planned model the interval becomes 6.8 to
+   10.3 s.
+5. **Recovery test of the improved model.** 92 of 100 intervals contain the truth across all starting
+   assumptions, and 86 of 100 in a market like the real one.

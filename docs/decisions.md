@@ -23,8 +23,9 @@ zone database. A fixed offset would shift part of every year by an hour.
 **Alignment.** Prices are one-second bars, and a bar's closing price is known only when the bar ends.
 Bar 0 opens at the release, so the price `k` seconds after the release is the close of bar `k - 1`.
 
-**Computation.** The four population numbers are evaluated on a grid. A sampler (NUTS) gave the same
-intervals to within 0.2 s on simulated data and took 200 times longer.
+**Improved model.** The planned model could not tell a reaction from a burst of noise, as the last
+entry in the [plan](../PREREGISTRATION.md) explains. The improved one starts its clock after the first
+second and lets every stretch of time have its own noise level.
 
 **Rejected measures.** Mutual information reduces to a correlation when returns are normal. Measures
 based on the surprise in the number need analysts' forecasts, which are not free.

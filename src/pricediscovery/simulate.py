@@ -1,42 +1,63 @@
 """Check the model on made-up data where the true half-time is known.
 
-Each simulated study draws its population from the model's priors, creates 212 days of returns and
-fits them. A sound 95% interval contains the truth in about 95 of 100 studies.
+A sound 95% interval contains the truth in about 95 of 100 made-up studies.
 """
 
 from __future__ import annotations
+
+import json
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
 
 import numpy as np
 
 from pricediscovery.model import HORIZONS, fit, half_time, share
 
+RESULT = Path(__file__).resolve().parents[2] / "results/simulation.json"
 STUDIES = 100
-DAYS = 212
+DAYS = 135
 
 
-def simulate_days(rng, centre, spread, strength, strength_spread, days=DAYS) -> np.ndarray:
+def simulate_days(rng, centre, spread, strength, strength_spread, noise=1.0, days=DAYS):
     t = np.array(HORIZONS, float)
-    noise_level = np.exp(rng.normal(np.log(1.2), 0.75, days))
-    relative_size = np.exp(rng.normal(strength, strength_spread, days))
-    size = rng.normal(0, relative_size * noise_level)
+    level = np.exp(rng.normal(np.log(1.2), 0.75, days))
+    size = rng.normal(0, np.exp(rng.normal(strength, strength_spread, days)) * level)
     log_rate = rng.normal(centre, spread, days)
-    steps = rng.normal(size=(days, len(t))) * np.sqrt(np.diff(t, prepend=0))
+    steps = rng.normal(size=(days, len(t))) * noise * np.sqrt(np.diff(t, prepend=0))
     signal = size[:, None] * share(log_rate[:, None], t, t[-1])
-    return signal + noise_level[:, None] * steps.cumsum(1)
+    return signal + level[:, None] * steps.cumsum(1)
 
 
-def studies_covered(studies=STUDIES) -> int:
-    covered = 0
-    for seed in range(studies):
-        rng = np.random.default_rng([2026, seed])
-        centre = rng.normal(-2.7, 1.5)
-        returns = simulate_days(
-            rng, centre, abs(rng.normal()), rng.normal(np.log(30), 1), abs(rng.normal())
-        )
-        _, low, high = fit(returns).half_time()
-        covered += low <= half_time(centre, HORIZONS[-1]) <= high
-    return covered
+def any_market(seed):
+    """Everything drawn from the assumptions the model starts with."""
+    rng = np.random.default_rng([1, seed])
+    centre = rng.normal(-2.7, 1.5)
+    population = abs(rng.normal()), rng.normal(np.log(30), 1), abs(rng.normal())
+    return centre, simulate_days(rng, centre, *population, np.r_[np.exp(rng.normal(size=4)), 1])
+
+
+def market_like_ours(seed):
+    """Speed, size and noise close to what the real days show."""
+    rng = np.random.default_rng([2, seed])
+    return -0.9, simulate_days(rng, -0.9, 2.0, 3.3, 0.4, np.array([2.3, 3.7, 3.1, 1.4, 1]))
+
+
+def covered(study, seed) -> bool:
+    centre, returns = study(seed)
+    _, low, high = fit(returns).half_time()
+    return bool(low <= half_time(centre, HORIZONS[-1]) <= high)
+
+
+def main() -> None:
+    result = {"studies": STUDIES}
+    with ProcessPoolExecutor() as pool:
+        for study in (any_market, market_like_ours):
+            hits = pool.map(covered, [study] * STUDIES, range(STUDIES))
+            result[study.__name__] = sum(hits)
+    RESULT.parent.mkdir(exist_ok=True)
+    RESULT.write_text(json.dumps(result, indent=1) + "\n")
+    print("95% intervals that contain the truth:", result)
 
 
 if __name__ == "__main__":
-    print(f"{studies_covered()} of {STUDIES} intervals contain the true half-time")
+    main()
