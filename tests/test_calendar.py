@@ -60,7 +60,7 @@ def test_primary_sample_counts_match_the_realised_schedule():
 def test_shutdown_cancellations_are_absent_not_imputed():
     days = {(r.release_type, r.date.year, r.date.month) for r in load()}
     # No Employment Situation for the October 2025 reference month; no CPI released in
-    # November 2025. Federal shutdown (ADR 0001). The rows are simply missing.
+    # November 2025. Federal shutdown. The rows are simply missing.
     assert ("EmploymentSituation", 2025, 10) not in days
     assert ("CPI", 2025, 11) not in days
 

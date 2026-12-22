@@ -1,7 +1,7 @@
 """Load the committed release calendar as DST-correct UTC timestamps.
 
 `refresh` rebuilds the snapshot from ALFRED and Federal Reserve sources; ordinary use is
-offline. FOMC is loaded for the robustness sample only (ADRs 0001--0003).
+offline. FOMC is loaded for a separate comparison only (docs/decisions.md).
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ _SNAPSHOT = Path(__file__).parent / "release_calendar.csv"
 
 _EASTERN = ZoneInfo("America/New_York")
 
-# Scheduled wall-clock release time in US Eastern (ADR 0001).
+# Scheduled wall-clock release time in US Eastern.
 _RELEASE_TIME = {
     "CPI": time(8, 30),
     "EmploymentSituation": time(8, 30),
@@ -29,8 +29,7 @@ _RELEASE_TIME = {
 
 PRIMARY_SAMPLE = ("CPI", "EmploymentSituation")
 
-# BTCUSDT 1s klines are complete from 2017-09-01; the last archive month at
-# preregistration is 2026-07 (#7, ADR 0002).
+# First full month of BTCUSDT bars, and the last archive month at preregistration.
 SAMPLE_START = date(2017, 9, 1)
 SAMPLE_END = date(2026, 7, 31)
 
@@ -85,7 +84,7 @@ _STATEMENT_LINK = re.compile(r"monetary(\d{8})a\d?\.(?:htm|pdf)")
 
 # A regularly scheduled meeting spans two days, so its date label carries a range
 # ("27-28"). Single-day entries are notation votes, framework statements or
-# intermeeting actions; none follow the 14:00 ET convention (ADR 0001). A cancelled
+# intermeeting actions; none follow the 14:00 ET convention. A cancelled
 # meeting has a range but no statement link, so the link requirement drops it.
 _TWO_DAY = re.compile(r"\d{1,2}-\d{1,2}")
 
