@@ -1,13 +1,12 @@
 [project]
 name = "pricediscovery"
 version = "0.0.0"
-description = "How fast does the market incorporate scheduled macro releases?"
+description = "How fast does Bitcoin react to economic news?"
 requires-python = ">=3.12"
 dependencies = ["matplotlib>=3.9", "numpy>=2", "scipy>=1.14", "tzdata>=2024.1"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.6"]
-notebook = ["pandas>=2", "requests>=2.32", "jupyter>=1"]
 
 [build-system]
 requires = ["hatchling"]

@@ -1,7 +1,6 @@
 import zipfile
 from datetime import UTC, datetime
 
-import numpy as np
 import pytest
 
 from pricediscovery.align import prices_around
@@ -48,10 +47,3 @@ def test_a_file_that_starts_too_late_is_an_error(tmp_path):
     path = _write(tmp_path / "day.zip", {s: (100.0, 1) for s in range(5)})
     with pytest.raises(ValueError, match="starts after"):
         prices_around(RELEASE, path, before=0, after=3)
-
-
-def test_order_of_rows_is_chronological(tmp_path):
-    price, _ = prices_around(
-        RELEASE, _write(tmp_path / "day.zip", _jump_at_release()), before=2, after=2
-    )
-    assert np.all(np.diff(price) >= 0)

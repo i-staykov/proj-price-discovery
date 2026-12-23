@@ -1,7 +1,5 @@
 """Line up one day of one-second bars with a release."""
 
-from __future__ import annotations
-
 import zipfile
 from datetime import datetime
 from pathlib import Path
@@ -12,7 +10,7 @@ _OPEN_TIME, _CLOSE, _TRADES = 0, 4, 8
 
 
 def prices_around(
-    release_utc: datetime, klines_zip: Path, before: int = 300, after: int = 3600
+    release_utc: datetime, klines_zip: Path, before: int, after: int
 ) -> tuple[np.ndarray, np.ndarray]:
     """Price at each second from -before to +after, and whether a trade happened in that second.
 

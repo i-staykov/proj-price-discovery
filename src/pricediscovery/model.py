@@ -12,10 +12,9 @@ sizes follow bell curves across days, on a log scale:
 
 Relative size is measured in units of the day's own noise. A day's size and noise level integrate
 out exactly, so only these four numbers are estimated, plus how noisy each stretch of time is
-compared with the last one.
+compared with the last one. In textbook terms this is a hierarchical Bayesian model with a
+Laplace approximation.
 """
-
-from __future__ import annotations
 
 from dataclasses import dataclass
 
@@ -63,8 +62,9 @@ def log_likelihood(returns, horizons, noise):
 
 
 def _bell_curve(grid, centre, spread):
-    # Narrower than the grid spacing cannot be told apart from zero spread.
-    log_w = -0.5 * ((grid - centre) / max(spread, 0.8 * (grid[1] - grid[0]))) ** 2
+    # The added width keeps a very narrow curve from falling between the grid points.
+    width = np.hypot(spread, 0.8 * (grid[1] - grid[0]))
+    log_w = -0.5 * ((grid - centre) / width) ** 2
     return np.exp(log_w - logsumexp(log_w))
 
 
@@ -116,8 +116,11 @@ def fit(returns, horizons=HORIZONS, prior_sd=1.5, steady_noise=False) -> Fit:
         return -(log_p + log_prior + log_spread + log_strength_spread)
 
     starts = [np.r_[centre, -0.2, 3, -0.5, np.zeros(free_noise)] for centre in (-3.5, -1)]
-    results = [minimize(minus_log_posterior, s, method="BFGS", tol=1e-2) for s in starts]
+    with np.errstate(all="ignore"):  # the search may try absurd values and reject them
+        results = [minimize(minus_log_posterior, s, method="BFGS", tol=1e-2) for s in starts]
     best = min(results, key=lambda r: r.fun)
+    if np.abs(best.jac).max() > 0.5:
+        raise RuntimeError("the search for the most probable values did not settle")
     covariance = np.linalg.pinv(_curvature(minus_log_posterior, best.x), hermitian=True)
     return Fit(best.x[0], float(np.sqrt(covariance[0, 0])), horizons[-1], -float(best.fun))
 
