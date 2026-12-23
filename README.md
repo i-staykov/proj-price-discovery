@@ -6,9 +6,8 @@ last ordinary weekday before it.
 
 ![Median price move after a release, compared with ordinary days](figures/typical_move.png)
 
-*Median size of the price move, with 95% intervals. The blue line keeps rising mostly because prices
-stay jumpier than usual after a release, in both directions. The model separates that from the
-reaction itself.*
+*Median size of the move, with 95% intervals. The blue line keeps rising mostly because prices stay
+jumpier than usual, in both directions. The model separates that from the reaction.*
 
 - On a typical day, almost nothing happens in the first second. Then the price jumps.
 - Half of the reaction is done about 3 seconds after the release (95% interval: 2 to 5 seconds).
@@ -19,15 +18,13 @@ reaction itself.*
 
 ## How it works
 
-1. **Data.** One price per second from Binance, lined up with 212 official release times. Days with
-   too little trading are left out by a rule set in advance, which leaves 135.
-2. **Model.** The move after `t` seconds is `size × share done(t) + noise`. The share done follows an
-   exponential curve, and the noise is a random walk.
-3. **Maths.** Every day has its own size, noise level and speed. Size and noise level are averaged out
-   with an exact formula. The logarithm of the speed is assumed to follow a bell curve across days.
-4. **Fit.** The most probable values are found numerically, and the uncertainty is read from how
-   sharply the probability peaks there. In textbook terms, this is a hierarchical Bayesian model with
-   a Laplace approximation, written in NumPy and SciPy.
+1. **Data.** One price per second from Binance around 212 official release times. A rule set in advance
+   drops days with too little trading, which leaves 135.
+2. **Model.** The move after `t` seconds is `size × share done(t) + noise`. The share follows an
+   exponential curve and the noise is a random walk. Each day has its own size, speed and noise level.
+3. **Maths.** Size and noise level are averaged out with an exact formula. The logarithm of the speed
+   follows a bell curve across days, so that days share information. In textbook terms, this is a
+   hierarchical Bayesian model with a Laplace approximation, written in NumPy and SciPy.
 
 ## The first answer was wrong
 
@@ -66,8 +63,7 @@ The improved model needs steady trading, so it has no value for all days.
 
 ## What to keep in mind
 
-- **The improved model was built after seeing the data.** Its result is exploratory, and new releases
-  would be the real test.
+- **The improved model was built after seeing the data**, so new releases would be the real test.
 - **The start of the clock matters.** Starting after 2 seconds misses the first jump and gives a much
   longer time. The reaction is a fast jump with a slower tail, which one curve describes only roughly.
 - **The intervals are too narrow.** In simulations of a market like this one, 86 of 100 contained the
@@ -75,8 +71,8 @@ The improved model needs steady trading, so it has no value for all days.
 - **The quiet second is unexplained.** It could come from the publication, the exchange's clock or the
   traders. S&P 500 futures react
   [within five milliseconds](https://ideas.repec.org/a/oup/rfinst/v31y2018i12p4650-4687..html).
-- **This is one coin on one exchange.** Other news can fall into the same hour. About half of the
-  ordinary days are Thursdays, when weekly US jobless claims also come out at 08:30.
+- **Other news can interfere.** It can fall into the same hour, and about half of the ordinary days are
+  Thursdays, when weekly US jobless claims also come out at 08:30.
 
 ## Run it
 
