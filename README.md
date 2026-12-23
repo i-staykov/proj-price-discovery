@@ -11,8 +11,8 @@ jumpier than usual, in both directions. The model separates that from the reacti
 
 - On a typical day, almost nothing happens in the first second. Then the price jumps.
 - Half of the reaction is done about 3 seconds after the release (95% interval: 2 to 5 seconds).
-- Some days take longer. From 10 seconds to a minute, 65% of them keep moving in the same direction,
-  against 52% of ordinary days. After a minute, no clear direction is left.
+- Some days take longer. From 10 seconds to a minute, 65% of release days keep moving in the same
+  direction, against 52% of ordinary days. After a minute, no clear direction is left.
 
 **[The project in 12 slides](model-explained.pdf)**
 

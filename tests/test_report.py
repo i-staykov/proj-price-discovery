@@ -16,7 +16,7 @@ def test_readme_text_matches_the_results():
         f"{n['DaysAll']} official release times",
         f"about {float(n['HalfTime']):.0f} seconds after the release",
         f"{float(n['HalfTimeLow']):.0f} to {float(n['HalfTimeHigh']):.0f} seconds)",
-        f"{n['FromTen']}% of them keep moving",
+        f"{n['FromTen']}% of release days keep moving",
         f"against {n['FromTenOrdinary']}% of ordinary days",
         f"half-time of {n['Planned']} seconds",
         f"only {n['PlannedCheck']}% of days",
