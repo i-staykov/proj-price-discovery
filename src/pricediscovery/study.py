@@ -1,7 +1,5 @@
 """Run the analysis: prices in, results/results.json out. Then update figures, README and deck."""
 
-from __future__ import annotations
-
 import json
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
@@ -12,7 +10,7 @@ import numpy as np
 
 from pricediscovery import report
 from pricediscovery.align import prices_around
-from pricediscovery.calendar import PRIMARY_SAMPLE, load, to_utc
+from pricediscovery.calendar import load, to_utc
 from pricediscovery.ingest import daily_klines
 from pricediscovery.model import HORIZONS, fit
 
@@ -22,8 +20,9 @@ BEFORE, AFTER = 300, 4 * HOUR + 1
 EXAMPLE = date(2022, 11, 10)
 FLIPS = 200
 
-# Prices barely move in the first second, so the improved model starts its clock after it.
-FIRST_MOVE = 1
+# Prices barely move in the first second, so the improved model starts its clock after it. Its
+# half-times are still reported in seconds after the release.
+CLOCK_START = 1
 
 
 def ordinary_day(day: date, release_days: set[date]) -> date:
@@ -71,47 +70,59 @@ def continuation(returns):
     return rows
 
 
-def typical_move(prices, seconds, seed=0):
+def typical_move(prices, seconds):
     """Median absolute move across days, with a 95% bootstrap interval."""
     moves = np.abs(returns_bp(prices, seconds))
-    picks = np.random.default_rng(seed).integers(len(moves), size=(2000, len(moves)))
+    picks = np.random.default_rng(0).integers(len(moves), size=(2000, len(moves)))
     resampled = np.array([np.median(moves[p], axis=0) for p in picks])
     low, high = np.quantile(resampled, [0.025, 0.975], axis=0)
     return {"median": np.median(moves, axis=0).tolist(), "low": low.tolist(), "high": high.tolist()}
 
 
+def improved_half_time(
+    prices, horizons=HORIZONS, averaged=1, prior_sd=1.5, clock_start=CLOCK_START
+):
+    returns = returns_bp(prices, horizons, clock_start, averaged)
+    return (clock_start + fit(returns, horizons, prior_sd).half_time()).tolist()
+
+
 def both_models(label, prices, horizons=HORIZONS, averaged=1, prior_sd=1.5):
-    planned = returns_bp(prices, horizons, averaged=averaged)
-    improved = returns_bp(prices, horizons, FIRST_MOVE, averaged)
+    returns = returns_bp(prices, horizons, averaged=averaged)
+    planned = fit(returns, horizons, prior_sd, steady_noise=True).half_time()
     return {
         "label": label,
         "days": len(prices),
-        "planned": fit(planned, horizons, prior_sd, steady_noise=True).half_time().tolist(),
-        "improved": fit(improved, horizons, prior_sd).half_time().tolist(),
+        "planned": planned.tolist(),
+        "improved": improved_half_time(prices, horizons, averaged, prior_sd),
     }
 
 
-def one_flip(seed, planned, improved):
+def flip(returns, seed):
     """Give every stretch of every day a random direction. That keeps how much prices move in each
     stretch, but removes any reaction that carries on from one stretch to the next."""
-    signs = np.random.default_rng(seed).choice([-1, 1], planned.shape)
+    signs = np.random.default_rng(seed).choice([-1, 1], returns.shape)
+    return np.cumsum(signs * np.diff(returns, axis=1, prepend=0), axis=1)
 
-    def flipped(returns):
-        return np.cumsum(signs * np.diff(returns, axis=1, prepend=0), axis=1)
 
-    planned_half_time = fit(flipped(planned), steady_noise=True).half_time()[0]
-    return float(planned_half_time), fit(flipped(improved)).score
+def one_flip(seed, planned, improved):
+    improved_fit = fit(flip(improved, seed))
+    return (
+        fit(flip(planned, seed), steady_noise=True).half_time()[0],
+        CLOCK_START + improved_fit.half_time()[0],
+        improved_fit.score,
+    )
 
 
 def flip_test(prices):
-    planned, improved = returns_bp(prices, HORIZONS), returns_bp(prices, HORIZONS, FIRST_MOVE)
+    planned, improved = returns_bp(prices, HORIZONS), returns_bp(prices, HORIZONS, CLOCK_START)
     with ProcessPoolExecutor() as pool:
         flips = pool.map(one_flip, range(FLIPS), [planned] * FLIPS, [improved] * FLIPS)
-        planned_half_times, scores = map(np.array, zip(*flips, strict=True))
+        planned_half_times, improved_half_times, scores = np.array(list(flips)).T
     score = fit(improved).score
     return {
         "flips": FLIPS,
-        "planned_half_times": np.quantile(planned_half_times, [0.5, 0.025, 0.975]).tolist(),
+        "planned_half_time": float(np.median(planned_half_times)),
+        "improved_half_time": float(np.median(improved_half_times)),
         "real_score": score,
         "best_flipped_score": float(scores.max()),
         "flips_as_good_as_real": int((scores >= score).sum()),
@@ -131,6 +142,9 @@ def analyse(prices, traded, types, years, fed_prices, fed_traded, ordinary_price
     seconds = np.unique(np.r_[HORIZONS, np.geomspace(1, HOUR, 60).round()]).astype(int)
     curve_seconds = np.geomspace(0.1, HOUR, 200)
     half_hour, four_hours = (1, 10, 60, 600, 1800), (1, 10, 60, 600, 3600, 14400)
+    # On 29 days, nearly all thinly traded, the price does not change at all in the second after the
+    # clock starts. The improved model then cannot estimate how noisy that second is.
+    all_days = fit(returns_bp(prices, HORIZONS), steady_noise=True).half_time().tolist()
     return {
         "days": {"all": len(keep), "kept": int(keep.sum())},
         "dropped_by_year": dict(sorted(Counter(years[~keep].tolist()).items())),
@@ -142,8 +156,19 @@ def analyse(prices, traded, types, years, fed_prices, fed_traded, ordinary_price
             both_models("4 hours instead of 1 hour", kept, four_hours),
             both_models("Start price averaged over 10 s", kept, averaged=10),
             both_models("Vaguer starting assumption", kept, prior_sd=3.0),
-            both_models("All days, no trading filter", prices),
+            {
+                "label": "All days, no trading filter",
+                "days": len(prices),
+                "planned": all_days,
+                "improved": None,
+            },
             both_models("Fed statements instead", fed_prices[enough_trading(fed_traded)]),
+            {
+                "label": "Clock starts after 2 s, not 1 s",
+                "days": len(kept),
+                "planned": None,
+                "improved": improved_half_time(kept, clock_start=2),
+            },
         ],
         "flip_test": flip_test(kept),
         "continuation": {
@@ -159,15 +184,15 @@ def analyse(prices, traded, types, years, fed_prices, fed_traded, ordinary_price
             "release": typical_move(kept, seconds),
             "ordinary": typical_move(ordinary, seconds),
         },
-        "curve_seconds": (curve_seconds + FIRST_MOVE).tolist(),
-        "curve": fit(returns_bp(kept, HORIZONS, FIRST_MOVE)).share(curve_seconds).tolist(),
+        "curve_seconds": (curve_seconds + CLOCK_START).tolist(),
+        "curve": fit(returns_bp(kept, HORIZONS, CLOCK_START)).share(curve_seconds).tolist(),
     }
 
 
 def main() -> None:
     releases = load()
     release_days = {r.date for r in releases}
-    primary = [r for r in releases if r.release_type in PRIMARY_SAMPLE]
+    primary = [r for r in releases if r.release_type != "FOMC"]
     fed = [r for r in releases if r.release_type == "FOMC"]
     days, types = [r.date for r in primary], [r.release_type for r in primary]
 

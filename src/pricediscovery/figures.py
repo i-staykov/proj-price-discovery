@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 from pathlib import Path
 
 import matplotlib
@@ -64,16 +62,16 @@ def share_done(ax, results):
     ax.fill_between(seconds, low, high, color=RELEASE, alpha=0.18, lw=0)
     ax.plot(seconds, middle, color=RELEASE)
     ax.axhline(50, color=SOFT, lw=1.5, ls=(0, (6, 4)))
-    ax.plot(1 + half, 50, "o", ms=9, color=RELEASE, mec="white", mew=2)
+    ax.plot(half, 50, "o", ms=9, color=RELEASE, mec="white", mew=2)
     ax.annotate(
-        f"half done {half:.1f} s after\nthe first second",
-        (1 + half, 50),
-        xytext=(14, -34),
+        f"half done after {half:.1f} s",
+        (half, 50),
+        xytext=(14, -18),
         textcoords="offset points",
     )
     _time_axis(ax)
     ax.set_ylim(0, 105)
-    ax.set_ylabel("Share of the reaction done (%)")
+    ax.set_ylabel("Share done on the median day (%)")
 
 
 def continuation(ax, results):
@@ -89,7 +87,7 @@ def continuation(ax, results):
         error = [middle - low, high - middle]
         ax.errorbar(x, middle, error, fmt="o", ms=8, lw=2, color=color, label=label)
     ax.axhline(50, color=SOFT, lw=1.5, ls=(0, (6, 4)))
-    ax.text(0.5, 50.5, "coin flip", ha="center", color=SOFT, fontsize=10)
+    ax.text(2.5, 47.2, "coin flip", ha="center", color=SOFT)
     ax.set_xticks(range(len(names)), names)
     ax.set_xlim(-0.5, len(names) - 0.5)
     ax.set_xlabel("Stretch of time after the release (* added afterwards)")

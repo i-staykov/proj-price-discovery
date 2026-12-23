@@ -208,17 +208,22 @@ the required 90 to 99.
 
 ### 2026-12-23: after seeing the results
 
-1. **The direction check was not met.** From 1 to 10 s, 53% of days continue in the same direction
-   (95% interval 44 to 62%). By the rule above, the planned half-time of 8.4 s (6.9 to 10.5) is not
-   called a reaction speed.
+The entry above and the code it describes were published as commit `bb6b298`, before the first run.
+
+1. **The direction check failed.** From 1 to 10 s, 53% of days continue in the same direction (95%
+   interval 44 to 62%). By the rule above, the planned half-time of 8.4 s (6.9 to 10.5) is not called a
+   reaction speed.
 2. **Flip test, added.** With a random direction for every stretch of every day, the planned model
-   still gives 7.5 s. It reacts to prices becoming noisier.
-3. **Improved model, added.** Prices barely move in the first second and are jumpiest right after it.
-   So the clock starts one second later, and each stretch has its own noise level, with prior
-   `N(0, 1)` on the logarithm relative to the last stretch. This gives 1.8 s (0.8 to 4.0). None of 200
-   flipped versions of the data fits as well as the real one.
-4. **Calculation.** Both models now use the most probable values and the curvature around them, since
-   the extra noise levels do not fit on a grid. For the planned model the interval becomes 6.8 to
-   10.3 s.
-5. **Recovery test of the improved model.** 92 of 100 intervals contain the truth across all starting
-   assumptions, and 86 of 100 in a market like the real one.
+   still gives 7.5 s. It mistakes extra noise after a release for a reaction.
+3. **Improved model, added.** The clock starts one second after the release, because prices barely move
+   before that. Each stretch has its own noise level, with prior `N(0, 1)` on its logarithm relative to
+   the last stretch. The half-time is 2.7 s after the release (1.8 to 4.8). On flipped data the model
+   gives 1.3 s, and none of 200 flipped versions fits as well as the real data. Starting the clock after 2 s instead gives a much longer
+   time, so the result depends on this choice.
+4. **Status.** The plan ruled out adding an analysis to get a different outcome. So the planned result
+   stands as it is, and the improved one is exploratory.
+5. **Calculation.** Both models now use the most probable values and the curvature around them, because
+   the extra noise levels do not fit on a grid.
+6. **Recovery test of the improved model.** 92 of 100 intervals contain the truth across the starting
+   assumptions. In a market like the real one it is 86, below the required 90, and all 14 misses are
+   too fast.

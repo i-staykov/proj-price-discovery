@@ -1,7 +1,5 @@
 """Turn the saved results into figures, the README table and the numbers in the deck."""
 
-from __future__ import annotations
-
 import json
 from pathlib import Path
 
@@ -9,15 +7,10 @@ from pricediscovery import figures
 
 
 def estimate(row) -> str:
-    """Prices come once per second, so anything shorter is only known to be below 1."""
-
-    def short(value):
-        if value < 1:
-            return "<1"
-        return f"{value:.1f}" if value < 15 else f"{value:.0f}"
-
-    middle, low, high = map(short, row)
-    return f"{middle} s ({low} to {high})"
+    if row is None:
+        return "–"
+    middle, low, high = (f"{value:.1f}" if value < 15 else f"{value:.0f}" for value in row)
+    return f"{middle} ({low} to {high})"
 
 
 def table(results) -> list[list[str]]:
@@ -30,43 +23,44 @@ def table(results) -> list[list[str]]:
 def numbers(results, simulation) -> dict[str, str]:
     main = results["half_times"][0]
     flips = results["flip_test"]
-    planned_check, second_stretch, *_ = results["continuation"]["release"]
+    days = results["continuation"]
     from_two = results["continuation_2_to_10s"]
     example = dict(zip(results["example"]["seconds"], results["example"]["change"], strict=True))
+    ours = simulation["market_like_ours"]
 
-    def move(kind, second):
+    def move(second):
         i = results["seconds"].index(second)
-        return f"{results['typical_move'][kind]['median'][i] / 100:.2f}"
+        return f"{results['typical_move']['release']['median'][i] / 100:.2f}"
 
     def percent(row):
         return f"{100 * row['share']:.0f}"
 
-    planned_low, planned_high = (f"{v:.1f}" for v in main["planned"][1:])
-    low, high = (f"{v:.1f}" for v in main["improved"][1:])
     return {
         "DaysAll": str(results["days"]["all"]),
         "DaysKept": str(results["days"]["kept"]),
         "Planned": f"{main['planned'][0]:.1f}",
-        "PlannedLow": planned_low,
-        "PlannedHigh": planned_high,
-        "PlannedFlipped": f"{flips['planned_half_times'][0]:.1f}",
+        "PlannedLow": f"{main['planned'][1]:.1f}",
+        "PlannedHigh": f"{main['planned'][2]:.1f}",
+        "PlannedFlipped": f"{flips['planned_half_time']:.1f}",
         "HalfTime": f"{main['improved'][0]:.1f}",
-        "HalfTimeLow": low,
-        "HalfTimeHigh": high,
+        "HalfTimeLow": f"{main['improved'][1]:.1f}",
+        "HalfTimeHigh": f"{main['improved'][2]:.1f}",
+        "ImprovedFlipped": f"{flips['improved_half_time']:.1f}",
         "Flips": str(flips["flips"]),
-        "FlipsAsGoodStart": str(flips["flips_as_good_as_real"] or "None"),
-        "PlannedCheck": percent(planned_check),
-        "SecondStretch": percent(second_stretch),
+        "FlipsAsGood": str(flips["flips_as_good_as_real"] or "None"),
+        "PlannedCheck": percent(days["release"][0]),
         "FromTwo": percent(from_two["release"]),
         "FromTwoOrdinary": percent(from_two["ordinary"]),
-        "MoveOne": move("release", 1),
-        "MoveTwo": move("release", 2),
-        "MoveMinute": move("release", 60),
+        "FromTen": percent(days["release"][1]),
+        "FromTenOrdinary": percent(days["ordinary"][1]),
+        "MoveOne": move(1),
+        "MoveTwo": move(2),
+        "MoveMinute": move(60),
         "ExampleTen": f"{example[10]:.1f}",
         "ExampleMinute": f"{example[60]:.1f}",
         "Studies": str(simulation["studies"]),
-        "CoveredAny": str(simulation["any_market"]),
-        "CoveredOurs": str(simulation["market_like_ours"]),
+        "Covered": str(ours["covered"]),
+        "TooFast": str(ours["too_fast"]),
     }
 
 

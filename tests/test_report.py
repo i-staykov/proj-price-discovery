@@ -14,12 +14,16 @@ def test_readme_text_matches_the_results():
     for claim in (
         f"on {n['DaysKept']} of those days",
         f"{n['DaysAll']} official release times",
-        f"about {float(n['HalfTime']):.0f} seconds after that first move",
-        f"under 1 to {float(n['HalfTimeHigh']):.0f} seconds",
+        f"about {float(n['HalfTime']):.0f} seconds after the release",
+        f"{float(n['HalfTimeLow']):.0f} to {float(n['HalfTimeHigh']):.0f} seconds)",
+        f"{n['FromTen']}% of them keep moving",
+        f"against {n['FromTenOrdinary']}% of ordinary days",
         f"half-time of {n['Planned']} seconds",
+        f"only {n['PlannedCheck']}% of days",
         f"still said {n['PlannedFlipped']} seconds",
-        f"{n['FlipsAsGoodStart']} of {n['Flips']} randomly flipped versions",
-        f"{n['CoveredOurs']} of {n['Studies']} intervals",
+        f"gives {n['ImprovedFlipped']} seconds instead of {n['HalfTime']}",
+        f"{n['FlipsAsGood'].lower()} of {n['Flips']} randomly flipped versions",
+        f"{n['Covered']} of {n['Studies']} contained the truth",
+        f"all {n['TooFast']} misses were too fast",
     ):
         assert claim in readme, claim
-    assert float(n["HalfTimeLow"]) < 1

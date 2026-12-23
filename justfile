@@ -21,10 +21,6 @@ test:
 
 check: lint test
 
-# Rebuilds the committed release dates from their sources. Needs FRED_API_KEY.
-calendar:
-    uv run python -m pricediscovery.calendar
-
 # Rebuilds every figure and number from raw prices. Downloads about 1.3 GB the first time.
 results:
     uv run python -m pricediscovery.study

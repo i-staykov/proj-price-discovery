@@ -3,9 +3,8 @@
 A sound 95% interval contains the truth in about 95 of 100 made-up studies.
 """
 
-from __future__ import annotations
-
 import json
+from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
@@ -42,21 +41,22 @@ def market_like_ours(seed):
     return -0.9, simulate_days(rng, -0.9, 2.0, 3.3, 0.4, np.array([2.3, 3.7, 3.1, 1.4, 1]))
 
 
-def covered(study, seed) -> bool:
+def verdict(study, seed) -> str:
     centre, returns = study(seed)
+    truth = half_time(centre, HORIZONS[-1])
     _, low, high = fit(returns).half_time()
-    return bool(low <= half_time(centre, HORIZONS[-1]) <= high)
+    return "too_fast" if high < truth else "too_slow" if low > truth else "covered"
 
 
 def main() -> None:
     result = {"studies": STUDIES}
     with ProcessPoolExecutor() as pool:
         for study in (any_market, market_like_ours):
-            hits = pool.map(covered, [study] * STUDIES, range(STUDIES))
-            result[study.__name__] = sum(hits)
+            verdicts = pool.map(verdict, [study] * STUDIES, range(STUDIES))
+            result[study.__name__] = Counter(verdicts)
     RESULT.parent.mkdir(exist_ok=True)
     RESULT.write_text(json.dumps(result, indent=1) + "\n")
-    print("95% intervals that contain the truth:", result)
+    print(result)
 
 
 if __name__ == "__main__":

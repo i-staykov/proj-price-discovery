@@ -3,8 +3,7 @@
 This project measures how fast Bitcoin's price reacts to US inflation and jobs releases. It is a
 measurement study, not a trading strategy.
 
-- Commits and pull requests carry only the owner's name. Do not add yourself as author or
-  co-author, and leave out "generated with" lines.
+- Commits are in the owner's name only. Do not add yourself as author or co-author.
 - `just check` runs the linter and the tests. `just results` rebuilds every figure and number from
   raw data, so never type a result by hand.
 - The body of `PREREGISTRATION.md` is frozen, because its public date shows the plan came before
