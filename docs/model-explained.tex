@@ -259,20 +259,22 @@ With the clock at 1 s, other choices give \OthersLow{} to \OthersHigh{} s for th
 \end{frame}
 
 \begin{frame}{Test on new data}
-We built the improved model after seeing the data. So we tested it once on releases we had never opened, with
-rules published first: change nothing, and pass if at most 10 of 200 placebos fit as well.\par\vspace{3mm}
+We ran the finished model once on releases we had never opened. Rules, published first: change nothing, and pass
+if at most 10 of 200 placebos fit as well.\par\vspace{3mm}
 \centering\small
 \begin{tabular}{@{}lrlrr@{}}
 \toprule
 & Days & \multicolumn{2}{c}{Half-time in seconds} & Placebos that\\
-& used & real (95\% interval) & placebo & fit as well\\
+& used & real (95\% interval) & placebo (median) & fit as well\\
 \midrule
 \UnseenRows
 \bottomrule
 \end{tabular}\par\vspace{4mm}
 \raggedright\normalsize
-Both groups pass, but not by much. Prices keep a direction after new releases too.\par\vspace{2mm}
-The half-time itself is not confirmed: in both new groups, placebo data give nearly the same number.\par\vspace{3mm}
+Both groups pass, but not by much: prices keep a direction after new releases too.\par\vspace{2mm}
+Why are the placebo half-times so close? A placebo keeps the \textbf{size} of every move, so its large moves come
+at the same times. It only loses the \textbf{direction}, and that makes it fit worse. So the new data support a
+reaction, but not its exact half-time.\par\vspace{2mm}
 \aside{New reports: August to December 2026. PPI: producer price index, also published at 08:30, 2018 to 2026.}
 \end{frame}
 

@@ -28,7 +28,7 @@ def unseen_table(results, unseen) -> list[list[str]]:
             str(main["days"]),
             estimate(main["improved"]),
             f"{last['flipped_half_time']:.1f}",
-            str(last["flips_as_good"]),
+            f"{last['flips_as_good']} of {len(last['flipped_scores'])}",
         ]
     ]
     for name, group in unseen.items():
@@ -38,7 +38,7 @@ def unseen_table(results, unseen) -> list[list[str]]:
                 str(group["days"]["kept"]),
                 estimate(group["half_time"]),
                 f"{group['flipped_half_time']:.1f}",
-                str(group["flips_as_good"]),
+                f"{group['flips_as_good']} of {len(last['flipped_scores'])}",
             ]
         )
     return rows
@@ -161,9 +161,10 @@ def write(root: Path) -> None:
         ),
     ]
     new_data = [
-        "| Data | Days | Half-time in seconds | Half-time, placebo | Placebos that fit as well |",
+        "| Data | Days | Half-time in seconds | Half-time, placebo (median) | "
+        "Placebos that fit as well |",
         "| :-- | --: | :-- | --: | --: |",
-        *("| " + " | ".join(row) + " of 200 |" for row in unseen_table(results, unseen)),
+        *("| " + " | ".join(row) + " |" for row in unseen_table(results, unseen)),
     ]
     readme = (root / "README.md").read_text()
     for name, lines in (("table", versions), ("steps", steps), ("unseen", new_data)):
