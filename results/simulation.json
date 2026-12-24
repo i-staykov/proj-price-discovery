@@ -1,12 +1,13 @@
 {
  "studies": 100,
  "any_market": {
-  "covered": 92,
-  "too_fast": 6,
-  "too_slow": 2
+  "covered": 86,
+  "too_fast": 13,
+  "too_slow": 1
  },
  "market_like_ours": {
-  "covered": 86,
-  "too_fast": 14
+  "covered": 94,
+  "too_slow": 1,
+  "too_fast": 5
  }
 }

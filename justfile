@@ -29,6 +29,10 @@ results:
 simulate:
     uv run python -m pricediscovery.simulate
 
+# Tests the finished model on releases that were not used to build it.
+unseen:
+    uv run python -m pricediscovery.unseen
+
 deck:
     cd docs && pdflatex -halt-on-error model-explained.tex && pdflatex -halt-on-error model-explained.tex
     mv docs/model-explained.pdf model-explained.pdf

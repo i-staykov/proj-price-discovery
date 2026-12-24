@@ -6,9 +6,15 @@ from pathlib import Path
 from typing import NamedTuple
 from zoneinfo import ZoneInfo
 
-_DATES = Path(__file__).parent / "release_calendar.csv"
+DATES = Path(__file__).parent / "release_calendar.csv"
+UNSEEN_DATES = Path(__file__).parent / "unseen_calendar.csv"
 _NEW_YORK = ZoneInfo("America/New_York")
-_RELEASE_TIME = {"CPI": time(8, 30), "EmploymentSituation": time(8, 30), "FOMC": time(14, 0)}
+_RELEASE_TIME = {
+    "CPI": time(8, 30),
+    "EmploymentSituation": time(8, 30),
+    "PPI": time(8, 30),
+    "FOMC": time(14, 0),
+}
 
 
 class Release(NamedTuple):
@@ -21,7 +27,7 @@ def to_utc(day: date, release_type: str) -> datetime:
     return local.astimezone(UTC)
 
 
-def load() -> list[Release]:
-    with _DATES.open(newline="") as f:
+def load(path: Path = DATES) -> list[Release]:
+    with path.open(newline="") as f:
         rows = csv.DictReader(f)
         return sorted(Release(date.fromisoformat(r["date"]), r["release_type"]) for r in rows)

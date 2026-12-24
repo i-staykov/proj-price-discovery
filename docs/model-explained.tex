@@ -1,221 +1,382 @@
-\documentclass[aspectratio=169,12pt]{beamer}
+\documentclass[aspectratio=169,11pt]{beamer}
 \usepackage[T1]{fontenc}
-\usepackage[scaled=0.95]{helvet}
+\usepackage[scaled=0.92]{helvet}
 \usepackage{amsmath,booktabs,tikz}
 \usefonttheme{professionalfonts}
 \usetikzlibrary{arrows.meta}
-\definecolor{ink}{HTML}{191919}
-\definecolor{soft}{HTML}{666666}
-\definecolor{blue}{HTML}{257DE0}
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{soft}{HTML}{5F5F5F}
+\definecolor{blue}{HTML}{1F5FBF}
+\definecolor{navy}{HTML}{16325C}
+\definecolor{accent}{HTML}{D9622B}
 \setbeamertemplate{navigation symbols}{}
 \setbeamercolor{normal text}{fg=ink}
-\setbeamercolor{frametitle}{fg=ink}
-\setbeamercolor{itemize item}{fg=blue}
-\setbeamercolor{enumerate item}{fg=blue}
-\setbeamerfont{frametitle}{size=\Large,series=\bfseries}
-\setbeamersize{text margin left=10mm,text margin right=10mm}
-\setbeamertemplate{itemize item}{\small$\bullet$}
-\setbeamertemplate{frametitle}{\vspace{6mm}\insertframetitle\par\vspace{1mm}}
-\setbeamertemplate{footline}{\hfill{\color{soft}\scriptsize\insertframenumber}\hspace{6mm}\vspace{4mm}}
-\addtobeamertemplate{itemize/enumerate body begin}{\setlength\itemsep{0.6em}}{}
+\setbeamercolor{frametitle}{fg=navy}
+\setbeamercolor{itemize item}{fg=navy}
+\setbeamercolor{enumerate item}{fg=navy}
+\setbeamerfont{frametitle}{size=\large,series=\bfseries}
+\setbeamersize{text margin left=9mm,text margin right=9mm}
+\setbeamertemplate{itemize item}{\raisebox{0.15ex}{\scriptsize$\blacksquare$}}
+\setbeamertemplate{frametitle}{\vspace{5mm}\insertframetitle\par\vspace{1mm}{\color{navy}\hrule height 0.5pt}}
+\setbeamertemplate{footline}{\hfill{\color{soft}\scriptsize\insertframenumber}\hspace{9mm}\vspace{3.5mm}}
+\addtobeamertemplate{itemize/enumerate body begin}{\setlength\itemsep{0.55em}}{}
 \newcommand{\key}[1]{{\color{blue}\bfseries #1}}
-\newcommand{\aside}[1]{{\color{soft}\small #1}}
-\newcommand{\chart}[1]{\includegraphics[width=\linewidth]{../figures/#1.png}}
+\newcommand{\aside}[1]{{\color{soft}\footnotesize #1}}
+\newcommand{\chart}[1]{\includegraphics{../figures/#1.pdf}}
 \newenvironment{twocol}{\begin{columns}[c,onlytextwidth]}{\end{columns}}
+\newcommand{\entry}[2]{\item #1\hfill{\color{soft}\pageref{#2}}}
 \input{numbers}
-\title{How fast does Bitcoin react to economic news?}
+\title{How fast does Bitcoin react to US economic news?}
 \author{Ivaylo Staykov, Peter Staykov}
 \begin{document}
 
 \begin{frame}[plain]
-\vspace{1.6cm}
-{\LARGE\bfseries How fast does Bitcoin react\\[1mm] to economic news?}\par
+\vspace{16mm}
+{\color{navy}\LARGE\bfseries How fast does Bitcoin react\\[1.5mm] to US economic news?}\par
+\vspace{5mm}
+{\large Evidence from second-by-second prices around\\[0.5mm]
+inflation and jobs reports, 2017--2026}\par
 \vspace{8mm}
-{\large \key{Within seconds.} After one quiet second the price jumps.\\
-Half of the reaction is done about \key{\HalfTime{} seconds} after the release.}\par
-\vspace{14mm}
-\aside{Ivaylo Staykov and Peter Staykov}
+{\color{navy}\hrule height 0.5pt}
+\vspace{5mm}
+Ivaylo Staykov and Peter Staykov\par\vspace{1mm}
+\aside{December 2026 \quad$\cdot$\quad \texttt{github.com/i-staykov/proj-price-discovery}}
 \end{frame}
 
-\begin{frame}{One release: 10 November 2022}
+\begin{frame}{Outline}
+\large
+\begin{enumerate}
+\setlength\itemsep{0.8em}
+\entry{Research question and example}{question}
+\entry{Data and price moves}{data}
+\entry{Model and estimation}{model}
+\entry{Placebo test and improved model}{placebo}
+\entry{Results and robustness}{results}
+\entry{Conclusions}{conclusions}
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Research question}\label{question}
 \begin{twocol}
-\begin{column}{0.58\textwidth}\chart{example}\end{column}
-\begin{column}{0.38\textwidth}
-At 08:30 New York time, US inflation came out lower than expected.\par\vspace{4mm}
-Bitcoin rose \key{\ExampleTen\%} in 10 seconds and \key{\ExampleMinute\%} in a minute, slower than on
-most days.\par\vspace{4mm}
-The time of every such release is known in advance, so we can time the reaction.
+\begin{column}{0.49\textwidth}
+When important news comes out, traders buy or sell until the price reflects it. This is called
+\textbf{price discovery}.\par\vspace{3.5mm}
+\textbf{How long does Bitcoin take to react to US inflation and jobs reports?}\par\vspace{3.5mm}
+These reports suit the question well:
+\begin{itemize}
+\item They come out at a known time, 08:30 in New York.
+\item They change expected interest rates, which matter for most assets.
+\end{itemize}
+\end{column}
+\begin{column}{0.47\textwidth}
+\centering
+\begin{tikzpicture}[x=0.62cm,y=2.5cm,font=\footnotesize,>={Latex[length=1.6mm]}]
+\draw[->,soft] (-2.2,-0.25)--(8.4,-0.25) node[below left]{time};
+\draw[->,soft] (-2.2,-0.25)--(-2.2,1.3) node[right]{price};
+\draw[soft,densely dashed] (0,-0.25)--(0,0.85) node[above]{report out};
+\draw[blue,very thick] (-2.2,0)--(0,0);
+\draw[blue,very thick,domain=0:8,samples=80] plot (\x,{1-exp(-0.45*\x)});
+\draw[soft,densely dashed] (0,0.5)--(1.54,0.5)--(1.54,-0.25);
+\fill[accent] (1.54,0.5) circle (2pt);
+\node[right,align=left] at (1.75,0.44){half of the reaction\\is done};
+\draw[<->,accent,thick] (0,-0.36)--(1.54,-0.36);
+\node[accent,below] at (0.77,-0.38){\textbf{half-time}};
+\end{tikzpicture}\par\vspace{1mm}
+\aside{We measure speed by the half-time. (Sketch)}
 \end{column}
 \end{twocol}
 \end{frame}
 
-\begin{frame}{The data}
-\begin{itemize}
-\item \key{\DaysAll{} releases} from 2017 to 2026, half inflation (CPI) and half jobs reports.
-\item One price per second from Binance.
-\item Days with too little trading are left out by a rule set in advance. \key{\DaysKept{} days} remain,
-nearly all from 2020 on.
-\end{itemize}
-\vspace{3mm}
-\centering
-\begin{tikzpicture}[x=3cm,font=\small,>={Latex}]
-\draw[->,soft] (-0.8,0)--(2.5,0) node[right]{seconds};
-\foreach \x in {0,1,2}{\draw[soft] (\x,0.08)--(\x,-0.08) node[below]{\x};}
-\draw[blue,line width=5pt] (0.02,0.35)--(0.98,0.35);
-\node[above] at (0.5,0.42){first second};
-\node[below,align=center] at (0,-0.5){last price\\before the news};
-\node[below,align=center] at (1,-0.5){last price in it\\= price at 1 s};
-\end{tikzpicture}
+\begin{frame}{Example: inflation report of 10 November 2022}
+\begin{twocol}
+\begin{column}{0.57\textwidth}\chart{example}\end{column}
+\begin{column}{0.40\textwidth}
+Inflation was 7.7\%, below the roughly 8\% that economists had expected. Lower inflation makes high
+interest rates less likely, and Bitcoin rose \key{\ExampleMinute\%} within a minute.\par\vspace{4mm}
+This was a large reaction. On most days it is much smaller and hard to tell from the usual ups and
+downs.\par\vspace{4mm}
+We therefore study many reports together.
+\end{column}
+\end{twocol}
 \end{frame}
 
-\begin{frame}{The model: size, speed and noise}
-\[ \underbrace{R(t)}_{\text{price move after } t \text{ seconds}} \;=\;
-\underbrace{M}_{\text{size (+ or $-$)}} \cdot \underbrace{\frac{1-e^{-\lambda t}}{1-e^{-\lambda H}}}_{\text{share done, speed } \lambda}
-\;+\; \underbrace{\sigma\, W(t)}_{\text{noise level} \times \text{random walk}} \]
-\vspace{1mm}
+\begin{frame}{Data}\label{data}
 \begin{twocol}
 \begin{column}{0.44\textwidth}
-\begin{tikzpicture}[x=0.09cm,y=2.4cm]
-\draw[soft] (0,0)--(56,0) (0,0)--(0,1.08);
-\draw[soft,dashed] (0,0.5)--(56,0.5);
-\node[blue,font=\scriptsize] at (9.5,0.86){2 s};
-\node[blue,font=\scriptsize] at (22,0.68){10 s};
-\node[blue,font=\scriptsize] at (50,0.72){35 s};
-\foreach \l/\o in {0.35/1,0.0693/0.65,0.02/0.35}
-  {\draw[blue,opacity=\o,very thick,domain=0:56,samples=80] plot (\x,{1-exp(-\l*\x)});}
-\foreach \x in {0,10,20,30,40,50}{\node[below,soft,font=\scriptsize] at (\x,0){\x};}
-\node[above right,soft,font=\scriptsize] at (0,1.03){share done, by half-time};
-\node[left,soft,font=\scriptsize] at (0,0.5){50\%};
-\node[left,soft,font=\scriptsize] at (0,1){100\%};
-\node[below,soft,font=\scriptsize] at (28,-0.12){seconds};
-\end{tikzpicture}
+\begin{itemize}
+\item \key{\DaysAll{}} reports, half on inflation (CPI) and half on jobs, from September 2017 to July 2026.
+\item One Bitcoin price per second from Binance, in USDT, a token pegged to the dollar.
+\item \key{\DaysKept{}} reports used. We need a trade in 95\% of the seconds from 5 minutes before to 1 hour
+after.
+\item For comparison, the last weekday without a report before each one. It shows how much Bitcoin moves
+without the news.
+\end{itemize}
 \end{column}
-\begin{column}{0.50\textwidth}
-\key{Half-time:} when half of the move is done, roughly $\ln 2/\lambda$. The window $H$ is one hour.\par\vspace{4mm}
-Why not divide each move by its final size? On days when the price ends where it started, that divides
-by zero.
+\begin{column}{0.53\textwidth}\hfill\chart{sample}\end{column}
+\end{twocol}
+\end{frame}
+
+\begin{frame}{Price moves after a report}
+\begin{twocol}
+\begin{column}{0.58\textwidth}\chart{typical_move}\end{column}
+\begin{column}{0.39\textwidth}
+\begin{tabular}{@{}lr@{}}
+\multicolumn{2}{@{}l}{\textbf{Typical move on release days}}\\[0.5mm]
+after 1 second & \MoveOne\%\\
+after 2 seconds & \MoveTwo\%\\
+after 1 minute & \MoveMinute\%\\[0.5mm]
+\multicolumn{2}{@{}l}{\aside{Ordinary days, 1 minute: \MoveMinuteOrdinary\%}}
+\end{tabular}\par\vspace{4mm}
+The price barely moves in the first second. Then it jumps.\par\vspace{4mm}
+But larger moves could also be larger \emph{random} moves. To separate the two, we need a model.
+\end{column}
+\end{twocol}
+\vspace{1mm}
+\aside{Release days are days with a report. Lines: median size of the move, up or down. Shaded: 95\% intervals.}
+\end{frame}
+
+\begin{frame}{Model}\label{model}
+\centering
+\chart{decomposition}\par\vspace{-1mm}
+\aside{Illustration with simulated data}
+\[ \underbrace{R(t)}_{\substack{\text{price move}\\\text{after } t \text{ seconds}}} \;=\;
+{\color{blue}\underbrace{M}_{\substack{\text{size of}\\\text{the reaction}}} \cdot
+\underbrace{\frac{1-e^{-\lambda t}}{1-e^{-\lambda H}}}_{\substack{\text{share completed}\\
+\text{by time } t}}}
+\;+\; \underbrace{\sigma\, W(t)}_{\substack{\text{random walk with}\\\text{noise level } \sigma}} \]
+\raggedright
+Each day has its own size $M$ (up or down), speed $\lambda$ and noise level $\sigma$. We follow the
+price for one hour ($H$). The half-time is about $\ln 2/\lambda$ (appendix A).
+\end{frame}
+
+\begin{frame}{Estimation}
+\begin{twocol}
+\begin{column}{0.48\textwidth}
+\begin{enumerate}
+\item From each day we take five numbers: the price change after 1 s, 10 s, 1 min, 10 min and 1 h.
+\item For every possible speed, we compute how well it explains the day (appendix~B).
+\item We assume that the log of the speed is normally distributed across days. The centre is the typical day.
+\item We combine all \DaysKept{} days and take the most probable centre (appendix~C).
+\end{enumerate}
+\end{column}
+\begin{column}{0.50\textwidth}\hfill\chart{inputs}\par
+\hfill\aside{10 November 2022 and its five numbers}
+\end{column}
+\end{twocol}
+\vspace{3mm}
+\aside{A hierarchical Bayesian model with a Laplace approximation. The prior on the typical half-time is vague:
+about 10 s, with 95\% between 0.5 and 195 s.}
+\end{frame}
+
+\begin{frame}{Placebo test}\label{placebo}
+\begin{twocol}
+\begin{column}{0.46\textwidth}
+\chart{placebo}\par
+\aside{One day and one random version of it}
+\end{column}
+\begin{column}{0.51\textwidth}
+As a placebo test, we gave the five moves of every day random directions, \Flips{} times. The moves are as
+large as before, but no reaction is left.\par\vspace{2.5mm}
+\begin{tabular}{@{}lr@{}}
+\toprule
+\multicolumn{2}{@{}l}{Half-time from the first model}\\
+\midrule
+Real data & \key{\Planned{} s}\\
+Placebo data (median) & {\color{accent}\bfseries \PlannedFlipped{} s}\\
+\bottomrule
+\end{tabular}\par\vspace{2.5mm}
+So we cannot trust the \Planned{}~s. The curve rises fastest at the start, but the real price barely moves in
+the first second. The model can only match that with a slow speed.\par\vspace{1.5mm}
+\aside{Our planned check failed too (appendix D).}
 \end{column}
 \end{twocol}
 \end{frame}
 
-\begin{frame}{Two of the three unknowns disappear on paper}
-Cut the hour into five stretches, at 1 s, 10 s, 1 min and 10 min, and divide the move in each by
-$\sqrt{\text{length}}$, so the noise is equally large in all of them. Call the result $y$, and
-the share done in each stretch, scaled alike, $x(\lambda)$:
-\[ y = M\,x(\lambda) + \sigma\,\varepsilon, \qquad \varepsilon \sim N(0, I_5) \]
-Let $s$ say how large reactions are next to the day's noise, $M \sim N(0, s^2\sigma^2)$, and assume
-nothing about $\sigma$. Integrating both out leaves an exact formula:
-\[ p(y \mid \lambda, s) \;\propto\; (1+s^2 x^{\!\top}\!x)^{-\frac12}
-\left( y^{\!\top}\!y - \frac{s^2 (x^{\!\top}\!y)^2}{1+s^2x^{\!\top}\!x} \right)^{\!-\frac52} \]
-\aside{The idea behind Student's $t$-test: a move is judged against that day's own noise.}
+\begin{frame}{Improved model}
+\centering
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{Half-time} & \multicolumn{2}{c}{Of \Flips{} placebos,}\\
+& real & placebo & as slow & fit as well\\
+\midrule
+\StepRows
+\bottomrule
+\end{tabular}\par\vspace{2mm}
+\raggedright
+Starting the clock after the quiet first second brings the half-time down. From then on, no placebo matches the
+real data: prices do keep a direction.\par\vspace{2.5mm}
+Noise is strongest just after a report and then fades. Its variance per second is now
+$\sigma^2\,(1 + a\,e^{-t/\tau})$. The noise level starts at \NoiseStart{} times its later value and fades
+within minutes ($\tau \approx \NoiseDecay$ s). This describes the data much better.\par\vspace{2.5mm}
+\aside{Each row keeps the changes above it. The noise curve adds \FitGain{} to the log likelihood with two
+parameters. We made all changes after seeing the data, so they are exploratory.}
 \end{frame}
 
-\begin{frame}{From single days to all days}
+\begin{frame}{Results}\label{results}
+\begin{twocol}
+\begin{column}{0.58\textwidth}\chart{share_done}\end{column}
+\begin{column}{0.39\textwidth}
+Half-time on a typical day:\par\vspace{1mm}
+{\Large\bfseries\color{blue}\HalfTime{} s}\enspace (95\%: \HalfTimeLow{} to \HalfTimeHigh{} s)\par\vspace{3mm}
+Days differ: two thirds lie between \DaysFast{} and \DaysSlow{} s.\par\vspace{3mm}
+As a check, we read the share directly from the price moves, without the model (appendix~E). It is
+\DirectTwo\% after 2 s, but only \DirectTen\% after 10 s: a fast jump with a slow tail.
+\end{column}
+\end{twocol}
+\vspace{1mm}
+\aside{Shaded area and bars: 95\% intervals.}
+\end{frame}
+
+\begin{frame}{Robustness}
+\centering
+\chart{robustness}\par\vspace{0.5mm}
+\raggedright
+With the clock at 1 s, other choices give \OthersLow{} to \OthersHigh{} s for these reports.
+{\color{accent}\bfseries Later starts} skip the first jump and measure only the slow tail: \LaterLow{} to
+\LaterHigh{} s. A start at 0 s includes the quiet second, which the curve cannot describe.
+\end{frame}
+
+\begin{frame}{Conclusions}\label{conclusions}
 \begin{columns}[t,onlytextwidth]
 \begin{column}{0.47\textwidth}
-One day says little about speed, but \DaysKept{} days together do.\par\vspace{4mm}
-The logarithms of $\lambda$ and $s$ are assumed to follow \key{bell curves} across days. The half-time
-we report belongs to the \key{median day}.
+\textbf{What we found}
+\begin{itemize}
+\item Bitcoin reacts to US inflation and jobs reports within seconds. Our best estimate of the half-time is
+\HalfTime{} s.
+\item In the first second, the price barely moves. Perhaps the news takes about a second to reach traders.
+\item Our planned model gave \Planned{}~s, but also \PlannedFlipped{}~s on placebo data, so we improved it.
+\end{itemize}
 \end{column}
 \begin{column}{0.47\textwidth}
-\vspace{-5.5mm}
-\begin{enumerate}
-\item Start from a vague first guess and find the \key{most probable} values.
-\item Measure how sharply the log probability peaks there. A sharp peak means a precise answer: the
-inverse of its \key{curvature} is the variance.
-\end{enumerate}
+\textbf{Limitations}
+\begin{itemize}
+\item Our planned check failed, and we built the improved model after seeing the data. New reports are the real
+test.
+\item The result depends on starting the clock after 1 s. One curve is too simple for a jump and a tail.
+\item In simulations of a market like this one, \Covered{} of \Studies{} intervals contained the true value, but
+only \CoveredAny{} across very different markets.
+\item We studied one coin on one exchange.
+\end{itemize}
 \end{column}
 \end{columns}
 \end{frame}
 
-\begin{frame}{The planned model gave a wrong answer}
+\appendix
+
+\begin{frame}{Appendix A: Half-time formula}
 \begin{twocol}
-\begin{column}{0.46\textwidth}
-\key{Real days}\par\vspace{2mm}
-{\LARGE\bfseries \Planned{} seconds}\par\vspace{2mm}
-95\% interval: \PlannedLow{} to \PlannedHigh.
+\begin{column}{0.53\textwidth}
+We assume that at every moment the price closes the remaining gap at a constant rate $\lambda$. For the
+share $s(t)$:
+\[ \frac{ds}{dt} = \lambda\,(1-s),\quad s(0)=0 \;\;\Rightarrow\;\; s(t) = 1-e^{-\lambda t} \]
+For the half-time, set the share to one half:
+\[ 1-e^{-\lambda t} = \tfrac12 \;\;\Rightarrow\;\; e^{-\lambda t} = \tfrac12 \;\;\Rightarrow\;\;
+t = \frac{\ln 2}{\lambda} \]
+\aside{Dividing by $1-e^{-\lambda H}$ makes it 100\% after one hour.}
 \end{column}
-\begin{column}{0.46\textwidth}
-\key{Same days, random directions}\par\vspace{2mm}
-{\LARGE\bfseries \PlannedFlipped{} seconds}\par\vspace{2mm}
-There is no reaction left to measure.
+\begin{column}{0.44\textwidth}
+\centering
+\begin{tikzpicture}[x=1.12cm,y=3cm,font=\footnotesize,>={Latex[length=1.6mm]}]
+\draw[->,soft] (0,0)--(4.6,0);
+\draw[->,soft] (0,0)--(0,1.12) node[right]{share completed};
+\draw[soft,densely dashed] (0,1)--(4.4,1);
+\node[left,soft] at (0,1){100\%};
+\draw[blue,very thick,domain=0:4.4,samples=80] plot (\x,{1-exp(-0.6931*\x)});
+\foreach \x/\y/\l in {1/0.5/50\%,2/0.75/75\%,3/0.875/87.5\%}{
+  \draw[soft,densely dashed] (\x,0)--(\x,\y);
+  \fill[accent] (\x,\y) circle (2pt);
+  \node[below right,inner sep=2.5pt] at (\x,\y){\l};
+  \node[below,soft] at (\x,0){\x};}
+\node[below,soft] at (2.2,-0.13){number of half-times};
+\end{tikzpicture}\par\vspace{1mm}
+\aside{Each half-time closes half of the gap that is left.}
 \end{column}
 \end{twocol}
-\vspace{9mm}
-To test the model, we gave every stretch of every day a random direction. How much the price moves stays
-the same, but any reaction is gone. The answer barely changed.\par\vspace{3mm}
-The model assumes \key{equal noise all hour}, so the extra jumpiness after a release looked like a
-reaction.
+\vspace{3mm}
+We chose this curve because it starts at 0, levels off at 100\% and has one unknown.
 \end{frame}
 
-\begin{frame}{One quiet second, then a jump}
+\begin{frame}{Appendix B: How well does a speed explain one day?}
+\small
 \begin{twocol}
-\begin{column}{0.58\textwidth}\chart{typical_move}\end{column}
-\begin{column}{0.38\textwidth}
-\begin{tabular}{@{}lr@{}}
-\multicolumn{2}{@{}l}{Typical move after}\\
-1 second & \MoveOne\%\\
-2 seconds & \key{\MoveTwo\%}\\
-1 minute & \MoveMinute\%\\
-\end{tabular}\par\vspace{2mm}
-\aside{Prices stay jumpy, so the line keeps rising.}\par\vspace{4mm}
-\key{Two fixes}
+\begin{column}{0.47\textwidth}
 \begin{enumerate}
-\item Start the clock after the first second.
-\item Give each stretch of time its own noise level.
+\item $y$: the actual price move in each stretch of time.
+\item $x$: the share of the reaction that a speed $\lambda$ predicts for each stretch.
+\item Divide both by the usual noise in the stretch. For a reaction of size $M$, the dots should follow a line
+through zero: $y = M\,x + \text{noise}$.
+\item The closer the dots, the better the speed explains the day. $\rho^2$ measures this.
 \end{enumerate}
 \end{column}
+\begin{column}{0.51\textwidth}\hfill\chart{pattern}\par
+\hfill\aside{10 November 2022, one dot per stretch}
+\end{column}
 \end{twocol}
+\vspace{1.5mm}
+We do not need the slope $M$ or the noise level $\sigma$, so we average over all their values. This leaves
+\[\setlength\abovedisplayskip{3pt}\setlength\belowdisplayskip{3pt} p(\text{day} \mid \lambda) \;\propto\; \frac{(1 - w\,\rho^2)^{-K/2}}{\sqrt{1+s^2\,x\!\cdot\!x}},
+\qquad \rho^2 = \frac{(x\!\cdot\!y)^2}{(x\!\cdot\!x)(y\!\cdot\!y)}. \]
+\vspace{0.5mm}
+{\color{soft}\scriptsize $K$ stretches, $s$: usual size of a reaction relative to noise,
+$w = s^2 x\!\cdot\!x/(1+s^2 x\!\cdot\!x)$. Derivation: \texttt{docs/decisions.md}}
 \end{frame}
 
-\begin{frame}{Result: half of the reaction in \HalfTime{} seconds}
+\begin{frame}{Appendix C: From all days to one half-time}
+\small
 \begin{twocol}
-\begin{column}{0.58\textwidth}\chart{share_done}\end{column}
-\begin{column}{0.38\textwidth}
-95\% interval: \key{\HalfTimeLow{} to \HalfTimeHigh{} seconds} after the release.\par\vspace{4mm}
-This is the median day. Days differ a lot, and on some the price drifts on for up to a minute.
+\begin{column}{0.54\textwidth}
+\begin{enumerate}
+\item Each day has its own speed. We assume that $\log\lambda$ is normal across days, with centre $\mu$ and
+spread $\omega$.
+\item We do not know the speed of day $d$, so we average appendix B over all speeds:
+\[ P_d = \int p(\text{day } d \mid \lambda)\; N(\log\lambda;\, \mu,\omega^2)\; d\log\lambda \]
+\item The days are independent, so we multiply them: $P(\mu,\omega) = P_1 \cdot P_2 \cdots P_{\DaysKept}$.
+\item The computer finds the $\mu$ and $\omega$ with the highest $P$ (times the prior).
+\item The clock starts at 1 s, so the half-time is
+$1 + \ln 2 / e^{\mu} =$ \key{\HalfTime{} s}.
+\end{enumerate}
+\end{column}
+\begin{column}{0.44\textwidth}\hfill\chart{speed_curves}\par\vspace{1mm}
+\aside{One day alone fits many speeds. All days together leave one narrow peak. Its width gives the interval,
+\HalfTimeLow{} to \HalfTimeHigh{} s.}
 \end{column}
 \end{twocol}
 \end{frame}
 
-\begin{frame}{Is the reaction real?}
+\begin{frame}{Appendix D: Direction check}
 \begin{twocol}
 \begin{column}{0.58\textwidth}\chart{continuation}\end{column}
-\begin{column}{0.38\textwidth}
-A gradual reaction keeps going the same way. Noise is a coin flip.\par\vspace{3mm}
-From second 2, \key{\FromTwo\%} of release days continue, but only \FromTwoOrdinary\% of ordinary
-days.\par\vspace{3mm}
-\key{\FlipsAsGood} of \Flips{} flipped versions fits as well as the real days.\par\vspace{3mm}
-\aside{Our planned check, from second 1, failed: \PlannedCheck\%.}
+\begin{column}{0.39\textwidth}
+A check without any model: a gradual reaction continues in the direction of the move so far. Noise does so about half of the
+time.\par\vspace{3mm}
+\textbf{From 2 to 10 s}, \key{\FromTwo\%} of release days continued, against \FromTwoOrdinary\% of ordinary days.\par\vspace{3mm}
+\textbf{From 1 to 10 s}, the check in our plan, it was only \PlannedCheck\%. The planned check failed.
 \end{column}
 \end{twocol}
+\vspace{1mm}
+\aside{Bars: 95\% intervals. *Added after seeing the data.}
 \end{frame}
 
-\begin{frame}{Does the answer depend on our choices?}
-\centering\small
-\begin{tabular}{@{}lrll@{}}
-\toprule
-Version & Days & Planned model & Improved model\\
-\midrule
-\TableRows
-\bottomrule
-\end{tabular}\par\vspace{3mm}
-\raggedright\aside{Seconds after the release, with 95\% intervals. One choice matters: starting the clock
-after 2 s misses the first jump and leaves only the slower tail.}
-\end{frame}
-
-\begin{frame}{What to keep in mind}
-\begin{itemize}
-\item \key{Built after seeing the data.} The improved model still has to prove itself on new releases.
-\item \key{A simple shape.} The reaction is a fast jump with a slower tail. One curve describes that
-only roughly.
-\item \key{Too confident.} In made-up markets like this one, \Covered{} of \Studies{} intervals contained
-the truth, not 95.
-\item \key{The quiet second.} It could come from the publication, the exchange's clock or the traders.
-\item \key{One coin, one exchange.} Other news can fall into the same hour.
-\end{itemize}
+\begin{frame}{Appendix E: Direct estimate}
+\small
+\begin{twocol}
+\begin{column}{0.50\textwidth}
+How much of the reaction is done after 2 seconds?
+\begin{enumerate}
+\item For each day, plot the move after 2 seconds against the move after 5 minutes.
+\item Draw the best line through zero. Its slope is \DirectSlope: a move of 1\% after 2 seconds has on average become
+\DirectSlope\% after 5 minutes.
+\item So the first 2 seconds hold $1/\DirectSlope \approx$ \key{\DirectTwo\%} of the 5-minute move.
+\end{enumerate}
 \vspace{2mm}
-\aside{Plan, code and data steps: \texttt{github.com/i-staykov/proj-price-discovery}}
+The same steps give \DirectTen\% after 10 s and \DirectMinute\% after 1 min.
+\end{column}
+\begin{column}{0.47\textwidth}\hfill\chart{direct}\par
+\hfill\aside{One dot per day, \DaysKept{} days}
+\end{column}
+\end{twocol}
+\vspace{2mm}
+\aside{No curve is assumed. But the reaction must be over after 5 minutes, and days with large moves count more.}
 \end{frame}
 
 \end{document}

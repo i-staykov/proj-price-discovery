@@ -3,7 +3,8 @@ from datetime import UTC, date, datetime
 
 import pytest
 
-from pricediscovery.calendar import load, to_utc
+from pricediscovery.calendar import UNSEEN_DATES, load, to_utc
+from pricediscovery.study import ordinary_day
 
 
 @pytest.mark.parametrize(
@@ -33,3 +34,15 @@ def test_releases_cancelled_by_the_2025_shutdown_are_missing():
     months = {(r.release_type, r.date.year, r.date.month) for r in load()}
     assert ("CPI", 2025, 11) not in months
     assert ("EmploymentSituation", 2025, 10) not in months
+
+
+def test_unseen_days_were_not_used_before():
+    release_days = {r.date for r in load()}
+    ordinary = {ordinary_day(r.date, release_days) for r in load() if r.release_type != "FOMC"}
+    unseen = load(UNSEEN_DATES)
+    assert Counter(r.release_type for r in unseen) == {
+        "PPI": 82,
+        "CPI": 5,
+        "EmploymentSituation": 5,
+    }
+    assert not {r.date for r in unseen} & (release_days | ordinary)
