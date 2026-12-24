@@ -153,7 +153,7 @@ def write(root: Path) -> None:
         *("| " + " | ".join(row) + " |" for row in table(results)),
     ]
     steps = [
-        "| Model | Half-time, real data | Half-time, placebo | Placebos that fit as well |",
+        "| Model | Half-time | Placebo half-time | Placebos that fit as well |",
         "| :-- | --: | --: | --: |",
         *(
             f"| {step['label']} | {step['half_time']:.1f} s | {step['flipped_half_time']:.1f} s | "
@@ -162,8 +162,7 @@ def write(root: Path) -> None:
         ),
     ]
     new_data = [
-        "| Data | Days | Half-time in seconds | Half-time, placebo (median) | "
-        "Placebos that fit as well |",
+        "| Data | Days | Half-time (s) | Placebo half-time (s) | Placebos that fit as well |",
         "| :-- | --: | :-- | --: | --: |",
         *("| " + " | ".join(row) + " |" for row in unseen_table(results, unseen)),
     ]
