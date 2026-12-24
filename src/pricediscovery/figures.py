@@ -10,6 +10,7 @@ RELEASE, ORDINARY, ACCENT = "#1f5fbf", "#8a8a8a", "#d9622b"
 INK, SOFT, GRID = "#1a1a1a", "#5f5f5f", "#e6e6e6"
 TICKS = {1: "1 s", 10: "10 s", 60: "1 min", 600: "10 min", 3600: "1 h"}
 DASHED = (0, (5, 3))
+WHITE = {"facecolor": "white", "edgecolor": "none", "pad": 0.5}
 DOT = {"color": RELEASE, "mec": "white", "mew": 1}
 
 # Figures are drawn at the size at which the slides show them, so the text matches the slides.
@@ -37,6 +38,9 @@ plt.rcParams.update(
         "ytick.major.width": 0.6,
         "text.color": INK,
         "lines.linewidth": 1.4,
+        "legend.facecolor": "white",
+        "legend.edgecolor": "none",
+        "legend.framealpha": 1,
     }
 )
 
@@ -59,7 +63,15 @@ def example(fig, results):
     ax, day = fig.subplots(), results["example"]
     ax.plot(day["seconds"], day["change"], color=RELEASE)
     ax.axvline(0, color=SOFT, lw=1, ls=DASHED)
-    ax.text(-2, max(day["change"]) * 0.98, "08:30:00\nrelease", ha="right", va="top", color=SOFT)
+    ax.text(
+        -2,
+        max(day["change"]) * 0.98,
+        "08:30:00\nrelease",
+        ha="right",
+        va="top",
+        color=SOFT,
+        bbox=WHITE,
+    )
     ax.set_xlim(-30, 120)
     ax.set_xlabel("Seconds since the release")
     ax.set_ylabel("Change in the Bitcoin price (%)")
@@ -78,7 +90,7 @@ def sample(fig, results):
     ax.set_ylabel("Releases per year")
     ax.set_xticks(years, years, rotation=45)
     ax.tick_params(axis="x", length=0)
-    ax.legend(frameon=False, loc="upper left", ncols=2, borderaxespad=0, columnspacing=1.2)
+    ax.legend(loc="upper left", ncols=2, borderaxespad=0, columnspacing=1.2)
 
 
 def typical_move(fig, results):
@@ -93,7 +105,7 @@ def typical_move(fig, results):
     _time_axis(ax)
     ax.set_ylim(bottom=0)
     ax.set_ylabel("Typical size of the price move (%)")
-    ax.legend(frameon=False, loc="upper left")
+    ax.legend(loc="upper left")
 
 
 def decomposition(fig, results):
@@ -155,7 +167,7 @@ def noise_curve(fig, results):
     ax.set_ylim(0, 3)
     ax.set_xlabel("Minutes since the clock started")
     ax.set_ylabel("Noise level (1 = normal)")
-    ax.legend(frameon=False, loc="upper right")
+    ax.legend(loc="upper right")
 
 
 def pattern(fig, results):
@@ -168,7 +180,8 @@ def pattern(fig, results):
         ax.plot([0, reach], [0, reach], color=ACCENT, lw=1.2)
         ax.plot(predicted, moves, "o", ms=5, **DOT)
         ax.axhline(0, color=SOFT, lw=0.6, zorder=0)
-        ax.set_title(f"Half-time {speed['half_time']} s: $\\rho^2$ = {speed['rho2']:.2f}")
+        title = f"Half-time {speed['half_time']} s: $\\rho^2$ = {speed['rho2']:.2f}"
+        ax.set_title(title, size=8)
         ax.set_xlabel("$x$ (predicted)")
         _no_scale(ax)
     fig.axes[0].set_ylabel("$y$ (actual)")
@@ -189,7 +202,7 @@ def speed_curves(fig, results):
     ax.grid(False)
     ax.set_xlabel("Half-time (log scale)")
     ax.set_ylabel("Probability (highest = 1)")
-    ax.legend(frameon=False, loc="upper right", ncols=2, borderaxespad=0)
+    ax.legend(loc="upper right", ncols=2, borderaxespad=0)
 
 
 def direct(fig, results):
@@ -204,7 +217,7 @@ def direct(fig, results):
     ax.plot(reach, slope * reach, color=ACCENT, label=f"Slope {slope:.1f}")
     ax.set_xlabel("Move after 2 seconds (%)")
     ax.set_ylabel("Move after 5 minutes (%)")
-    ax.legend(frameon=False, loc="upper left")
+    ax.legend(loc="upper left")
 
 
 def share_done(fig, results):
@@ -223,7 +236,7 @@ def share_done(fig, results):
     _time_axis(ax)
     ax.set_ylim(0, 105)
     ax.set_ylabel("Share of the reaction completed (%)")
-    ax.legend(frameon=False, loc="lower right")
+    ax.legend(loc="lower right")
 
 
 def robustness(fig, results):
@@ -269,7 +282,7 @@ def continuation(fig, results):
     ax.set_xlim(-0.5, len(names) - 0.5)
     ax.set_xlabel("Stretch of time after the release")
     ax.set_ylabel("Days keeping direction (%)")
-    ax.legend(frameon=False, loc="upper right")
+    ax.legend(loc="upper right")
 
 
 # Width and height in inches. A slide is 6.3 inches wide.
