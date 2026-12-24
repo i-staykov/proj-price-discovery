@@ -9,5 +9,9 @@
   "covered": 94,
   "too_slow": 1,
   "too_fast": 5
+ },
+ "slow_but_interval_below_11_s": {
+  "8": 1,
+  "58": 2
  }
 }

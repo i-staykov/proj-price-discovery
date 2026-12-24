@@ -271,3 +271,19 @@ their prices had been opened when this entry was published.
 5. **What to expect.** On random groups of 10 old days, the improved model beat the placebo versions in
    about 72% of cases, so the first group can fail by chance. Bitcoin may also react less to PPI.
 6. **One run.** The result is reported whatever it is.
+
+### 2026-12-25: result of the test on unseen releases
+
+Run once, after the rules above were on `main` (commit `c1773a7`). Both groups pass.
+
+1. **New CPI and jobs reports.** 8 of 10 days have enough trading. 7 of 200 placebo versions fit as well.
+   The half-time is 1.5 s (1.2 to 2.4), against 1.3 s on placebo data.
+2. **PPI.** 58 of 82 days have enough trading. 8 of 200 placebo versions fit as well. The half-time is
+   3.5 s (1.7 to 10.6), against 3.3 s on placebo data.
+3. **Reading.** Prices keep a direction after unseen releases too. The half-time itself is not confirmed,
+   because placebo data give nearly the same value in both groups. The direct estimate is too uncertain to
+   help: after 2 s its intervals run from below 0% to above 100%.
+4. **Seconds or minutes, added after the result.** With a true half-time of one minute after the clock
+   starts, 1 of 100 simulated studies with 8 days and 2 of 100 with 58 days gave an interval that ends
+   within 11 s of the release, as both groups do. So the new data also support the plan's claim of a
+   half-time under 60 s.

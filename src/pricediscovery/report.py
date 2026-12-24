@@ -20,6 +20,30 @@ def table(results) -> list[list[str]]:
     ]
 
 
+def unseen_table(results, unseen) -> list[list[str]]:
+    main, last = results["half_times"][0], results["flip_test"][-1]
+    rows = [
+        [
+            "Data used to build the model",
+            str(main["days"]),
+            estimate(main["improved"]),
+            f"{last['flipped_half_time']:.1f}",
+            f"{last['flips_as_good']} of {len(last['flipped_scores'])}",
+        ]
+    ]
+    for name, group in unseen.items():
+        rows.append(
+            [
+                name,
+                str(group["days"]["kept"]),
+                estimate(group["half_time"]),
+                f"{group['flipped_half_time']:.1f}",
+                f"{group['flips_as_good']} of {len(last['flipped_scores'])}",
+            ]
+        )
+    return rows
+
+
 def numbers(results, simulation) -> dict[str, str]:
     main = results["half_times"][0]
     first, *_, last = steps = results["flip_test"]
@@ -93,6 +117,7 @@ def numbers(results, simulation) -> dict[str, str]:
         "ExampleMinute": f"{example[60]:.1f}",
         "Studies": str(simulation["studies"]),
         "Covered": str(ours["covered"]),
+        "SlowButShort": str(max(simulation["slow_but_interval_below_11_s"].values())),
         "CoveredAny": str(simulation["any_market"]["covered"]),
     }
 
@@ -100,6 +125,7 @@ def numbers(results, simulation) -> dict[str, str]:
 def write(root: Path) -> None:
     results = json.loads((root / "results/results.json").read_text())
     simulation = json.loads((root / "results/simulation.json").read_text())
+    unseen = json.loads((root / "results/unseen.json").read_text())
     figures.draw(results, root / "figures")
 
     values = numbers(results, simulation)
@@ -107,6 +133,16 @@ def write(root: Path) -> None:
         f"{step['label']} & {step['half_time']:.1f} s & {step['flipped_half_time']:.1f} s & "
         f"{step['flips_as_slow']} & {step['flips_as_good']} \\\\\n"
         for step in results["flip_test"]
+    )
+    new, ppi = unseen.values()
+    values |= {
+        "NewKept": str(new["days"]["kept"]),
+        "NewAsGood": str(new["flips_as_good"]),
+        "PpiKept": str(ppi["days"]["kept"]),
+        "PpiAsGood": str(ppi["flips_as_good"]),
+    }
+    values["UnseenRows"] = "".join(
+        " & ".join(row) + " \\\\\n" for row in unseen_table(results, unseen)
     )
     macros = "".join(f"\\newcommand{{\\{name}}}{{{v}}}\n" for name, v in values.items())
     (root / "docs/numbers.tex").write_text(macros)
@@ -117,7 +153,7 @@ def write(root: Path) -> None:
         *("| " + " | ".join(row) + " |" for row in table(results)),
     ]
     steps = [
-        "| Model | Half-time, real data | Half-time, placebo | Placebos that fit as well |",
+        "| Model | Half-time | Placebo half-time | Placebos that fit as well |",
         "| :-- | --: | --: | --: |",
         *(
             f"| {step['label']} | {step['half_time']:.1f} s | {step['flipped_half_time']:.1f} s | "
@@ -125,8 +161,13 @@ def write(root: Path) -> None:
             for step in results["flip_test"]
         ),
     ]
+    new_data = [
+        "| Data | Days | Half-time (s) | Placebo half-time (s) | Placebos that fit as well |",
+        "| :-- | --: | :-- | --: | --: |",
+        *("| " + " | ".join(row) + " |" for row in unseen_table(results, unseen)),
+    ]
     readme = (root / "README.md").read_text()
-    for name, lines in (("table", versions), ("steps", steps)):
+    for name, lines in (("table", versions), ("steps", steps), ("unseen", new_data)):
         before, rest = readme.split(f"<!-- {name} -->")
         after = rest.split(f"<!-- /{name} -->")[1]
         block = "\n".join([f"<!-- {name} -->", *lines, f"<!-- /{name} -->"])
