@@ -208,7 +208,9 @@ the required 90 to 99.
 
 ### 2026-12-23: after seeing the results
 
-The entry above and the code it describes were published as commit `bb6b298`, before the first run.
+The entry above and the code it describes were published as commit
+[`bb6b298`](https://github.com/i-staykov/proj-price-discovery/commit/bb6b298) in pull request #83, before
+the first run.
 
 1. **The direction check failed.** From 1 to 10 s, 53% of days continue in the same direction (95%
    interval 44 to 62%). By the rule above, the planned half-time of 8.4 s (6.9 to 10.5) is not called a
