@@ -63,6 +63,8 @@ def numbers(results, simulation) -> dict[str, str]:
         "FirstAsSlow": str(first["flips_as_slow"]),
         "FirstAsGood": str(first["flips_as_good"]),
         "FitGain": f"{steps[2]['log_likelihood'] - steps[1]['log_likelihood']:.0f}",
+        "NoiseExtra": f"{results['noise_start'] ** 2 - 1:.0f}",
+        "NoiseTotal": f"{results['noise_start'] ** 2:.0f}",
         "NoiseStart": f"{results['noise_start']:.1f}",
         "NoiseDecay": f"{results['noise_decay']:.0f}",
         "ClockZero": seconds(rows["Clock starts after 0 s, not 1 s"]),

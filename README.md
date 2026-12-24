@@ -38,9 +38,9 @@ can match a price that does not move yet. We improved the model one change at a 
 | Model | Half-time, real data | Half-time, placebo | Placebos that fit as well |
 | :-- | --: | --: | --: |
 | First model | 8.4 s | 7.5 s | 9 of 200 |
-| Clock starts after 1 s | 3.1 s | 2.1 s | 0 of 200 |
-| Noise fades over time | 3.3 s | 1.7 s | 0 of 200 |
-| 13 prices per day, not 5 | 2.9 s | 1.2 s | 0 of 200 |
+| + clock starts after 1 s | 3.1 s | 2.1 s | 0 of 200 |
+| + noise fades over time | 3.3 s | 1.7 s | 0 of 200 |
+| + 13 prices per day, not 5 | 2.9 s | 1.2 s | 0 of 200 |
 <!-- /steps -->
 
 *Each row keeps the changes above it. The last row is our main result.*

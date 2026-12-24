@@ -28,9 +28,9 @@ OTHER_STARTS = (0, 2, 3, 4, 5)
 # From the planned model to the improved one, one change at a time.
 STEPS = [
     {"label": "First model", "horizons": PLANNED_HORIZONS, "start": 0, "steady": True},
-    {"label": "Clock starts after 1 s", "horizons": PLANNED_HORIZONS, "start": 1, "steady": True},
-    {"label": "Noise fades over time", "horizons": PLANNED_HORIZONS, "start": 1, "steady": False},
-    {"label": "13 prices per day, not 5", "horizons": HORIZONS, "start": 1, "steady": False},
+    {"label": "+ clock starts after 1 s", "horizons": PLANNED_HORIZONS, "start": 1, "steady": True},
+    {"label": "+ noise fades over time", "horizons": PLANNED_HORIZONS, "start": 1, "steady": False},
+    {"label": "+ 13 prices per day, not 5", "horizons": HORIZONS, "start": 1, "steady": False},
 ]
 
 
