@@ -22,15 +22,27 @@ def table(results) -> list[list[str]]:
 
 def numbers(results, simulation) -> dict[str, str]:
     main = results["half_times"][0]
-    flips = results["flip_test"]
+    first, *_, last = steps = results["flip_test"]
+    main_half = main["improved"][0]
     days = results["continuation"]
     from_two = results["continuation_2_to_10s"]
     example = dict(zip(results["example"]["seconds"], results["example"]["change"], strict=True))
     ours = simulation["market_like_ours"]
 
-    def move(second):
+    def move(second, days="release"):
         i = results["seconds"].index(second)
-        return f"{results['typical_move']['release']['median'][i] / 100:.2f}"
+        return f"{results['typical_move'][days]['median'][i] / 100:.2f}"
+
+    def seconds(value):
+        return f"{value:.1f}" if value < 10 else f"{value:.0f}"
+
+    rows = {r["label"]: r["improved"][0] for r in results["half_times"]}
+    fed = rows["Fed rate decisions instead"]
+    later = [v for label, v in rows.items() if label.startswith("Clock") and "after 0" not in label]
+    others = [v for label, v in rows.items() if "Clock" not in label and v not in (fed, main_half)]
+    direct = dict(
+        zip(results["direct_share"]["seconds"], results["direct_share"]["share"], strict=True)
+    )
 
     def percent(row):
         return f"{100 * row['share']:.0f}"
@@ -41,14 +53,32 @@ def numbers(results, simulation) -> dict[str, str]:
         "Planned": f"{main['planned'][0]:.1f}",
         "PlannedLow": f"{main['planned'][1]:.1f}",
         "PlannedHigh": f"{main['planned'][2]:.1f}",
-        "PlannedFlipped": f"{flips['planned_half_time']:.1f}",
+        "PlannedFlipped": f"{first['flipped_half_time']:.1f}",
         "HalfTime": f"{main['improved'][0]:.1f}",
         "HalfTimeLow": f"{main['improved'][1]:.1f}",
         "HalfTimeHigh": f"{main['improved'][2]:.1f}",
-        "ImprovedFlipped": f"{flips['improved_half_time']:.1f}",
-        "Flips": str(flips["flips"]),
-        "FlipsAsGood": str(flips["flips_as_good_as_real"] or "None"),
+        "ImprovedFlipped": f"{last['flipped_half_time']:.1f}",
+        "Flips": str(len(last["flipped_scores"])),
+        "FlipsAsGood": str(last["flips_as_good"] or "None"),
+        "FirstAsSlow": str(first["flips_as_slow"]),
+        "FirstAsGood": str(first["flips_as_good"]),
+        "FitGain": f"{steps[2]['log_likelihood'] - steps[1]['log_likelihood']:.0f}",
+        "NoiseStart": f"{results['noise_start']:.1f}",
+        "NoiseDecay": f"{results['noise_decay']:.0f}",
+        "ClockZero": seconds(rows["Clock starts after 0 s, not 1 s"]),
+        "Fed": seconds(fed),
         "PlannedCheck": percent(days["release"][0]),
+        "OthersLow": seconds(min(others)),
+        "OthersHigh": seconds(max(others)),
+        "LaterLow": seconds(min(later)),
+        "LaterHigh": seconds(max(later)),
+        "DaysFast": seconds(results["across_days"][0]),
+        "DaysSlow": seconds(results["across_days"][1]),
+        "DirectSlope": f"{1 / direct[2]:.1f}",
+        "DirectTwo": f"{100 * direct[2]:.0f}",
+        "DirectTen": f"{100 * direct[10]:.0f}",
+        "DirectHalfMinute": f"{100 * direct[30]:.0f}",
+        "DirectMinute": f"{100 * direct[60]:.0f}",
         "FromTwo": percent(from_two["release"]),
         "FromTwoOrdinary": percent(from_two["ordinary"]),
         "FromTen": percent(days["release"][1]),
@@ -56,11 +86,12 @@ def numbers(results, simulation) -> dict[str, str]:
         "MoveOne": move(1),
         "MoveTwo": move(2),
         "MoveMinute": move(60),
+        "MoveMinuteOrdinary": move(60, "ordinary"),
         "ExampleTen": f"{example[10]:.1f}",
         "ExampleMinute": f"{example[60]:.1f}",
         "Studies": str(simulation["studies"]),
         "Covered": str(ours["covered"]),
-        "TooFast": str(ours["too_fast"]),
+        "CoveredAny": str(simulation["any_market"]["covered"]),
     }
 
 
@@ -70,20 +101,35 @@ def write(root: Path) -> None:
     figures.draw(results, root / "figures")
 
     values = numbers(results, simulation)
-    values["TableRows"] = "".join(" & ".join(row) + " \\\\\n" for row in table(results))
+    values["StepRows"] = "".join(
+        f"{step['label']} & {step['half_time']:.1f} s & {step['flipped_half_time']:.1f} s & "
+        f"{step['flips_as_slow']} & {step['flips_as_good']} \\\\\n"
+        for step in results["flip_test"]
+    )
     macros = "".join(f"\\newcommand{{\\{name}}}{{{v}}}\n" for name, v in values.items())
     (root / "docs/numbers.tex").write_text(macros)
 
-    lines = [
+    versions = [
         "| Version | Days | Planned model | Improved model |",
         "| :-- | --: | :-- | :-- |",
         *("| " + " | ".join(row) + " |" for row in table(results)),
     ]
+    steps = [
+        "| Model | Half-time, real data | Half-time, placebo | Placebos that fit as well |",
+        "| :-- | --: | --: | --: |",
+        *(
+            f"| {step['label']} | {step['half_time']:.1f} s | {step['flipped_half_time']:.1f} s | "
+            f"{step['flips_as_good']} of {len(step['flipped_scores'])} |"
+            for step in results["flip_test"]
+        ),
+    ]
     readme = (root / "README.md").read_text()
-    before, rest = readme.split("<!-- table -->")
-    after = rest.split("<!-- /table -->")[1]
-    block = "<!-- table -->\n" + "\n".join(lines) + "\n<!-- /table -->"
-    (root / "README.md").write_text(before + block + after)
+    for name, lines in (("table", versions), ("steps", steps)):
+        before, rest = readme.split(f"<!-- {name} -->")
+        after = rest.split(f"<!-- /{name} -->")[1]
+        block = "\n".join([f"<!-- {name} -->", *lines, f"<!-- /{name} -->"])
+        readme = before + block + after
+    (root / "README.md").write_text(readme)
 
 
 if __name__ == "__main__":

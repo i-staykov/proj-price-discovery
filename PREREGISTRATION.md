@@ -218,8 +218,8 @@ The entry above and the code it describes were published as commit `bb6b298`, be
 3. **Improved model, added.** The clock starts one second after the release, because prices barely move
    before that. Each stretch has its own noise level, with prior `N(0, 1)` on its logarithm relative to
    the last stretch. The half-time is 2.7 s after the release (1.8 to 4.8). On flipped data the model
-   gives 1.3 s, and none of 200 flipped versions fits as well as the real data. Starting the clock after 2 s instead gives a much longer
-   time, so the result depends on this choice.
+   gives 1.3 s, and none of 200 flipped versions fits as well as the real data. Starting the clock after 2 s instead gives a much
+   longer time, so the result depends on this choice.
 4. **Status.** The plan ruled out adding an analysis to get a different outcome. So the planned result
    stands as it is, and the improved one is exploratory.
 5. **Calculation.** Both models now use the most probable values and the curvature around them, because
@@ -227,3 +227,45 @@ The entry above and the code it describes were published as commit `bb6b298`, be
 6. **Recovery test of the improved model.** 92 of 100 intervals contain the truth across the starting
    assumptions. In a market like the real one it is 86, below the required 90, and all 14 misses are
    too fast.
+
+### 2026-12-24: more checks of the improved model, exploratory
+
+1. **Later clock starts.** Starting after 2, 3, 4 and 5 s gives 15, 4.8, 28 and 13 s, in no clear
+   order. Starting at the release itself gives no stable answer. The exact half-time is therefore
+   fragile, and the cause is not known.
+2. **Direct estimate, added.** One over the slope of the five-minute move on the move after `t`
+   seconds estimates the share done without the model. It gives 48% after 2 s, 65% after 10 s and 90%
+   after 1 min.
+3. **Noise that fades.** The separate noise levels, one per stretch, are replaced by one curve: variance
+   per second `level^2 * (1 + a * exp(-t / tau))`, with `a` and `tau` shared by all days and vague priors
+   (medians 5 and 60 s, standard deviation 1.5 on the log scale). It has two parameters instead of four and
+   fits as well (log likelihood -1430.8 against -1430.2). The form was chosen after seeing the data.
+4. **More prices per day.** The improved model now uses 13 times from 1 s to 1 h instead of 5. The
+   half-time becomes 2.9 s (2.0 to 4.3). Before this change it was 2.7 s (1.8 to 4.8).
+5. **Later clock starts, again.** With the changes above they give 15, 19, 22 and 22 s, and a start at the
+   release gives 17 s. This replaces the unordered values in point 1.
+6. **Same placebo test for every model.** Half-time and fit are compared with 200 placebo versions. For the
+   planned model, 13 are as slow and 9 fit as well as the real data. After the clock change, none do. So
+   the late clock start brings the half-time down, not the noise, as the entry of 2026-12-23 suggested.
+7. **Recovery test.** 94 of 100 intervals contain the truth in a market like the real one, and 86 of 100
+   across the starting assumptions. The second is below the required 90.
+
+### 2026-12-24: test on unseen releases, fixed before opening their prices
+
+The improved model was built after seeing the data, so it needs new data. The dates are in
+`src/pricediscovery/unseen_calendar.csv` and come from the statistics bureau's own archive. None of
+their prices had been opened when this entry was published.
+
+1. **Two groups, tested separately.** The 10 CPI and jobs reports from August to December 2026, and 82
+   producer price reports (PPI) from 2018 to 2026, also published at 08:30. Of the 111 PPI reports since
+   September 2017, 25 are left out because their days already served as ordinary days, and 4 because
+   other news in this study came out on the same day.
+2. **Nothing is tuned.** The model, its priors, the 13 times, the clock start after 1 s and the trading
+   filter stay as they are in the commit that adds this entry (`just unseen`).
+3. **Passing.** A group passes if at most 10 of 200 placebo versions fit as well as the real data. A
+   placebo version that cannot be fitted counts against the model. If the real data cannot be fitted, the
+   group does not pass.
+4. **Also reported,** without a pass mark: the half-time with its 95% interval, and the direct estimate.
+5. **What to expect.** On random groups of 10 old days, the improved model beat the placebo versions in
+   about 72% of cases, so the first group can fail by chance. Bitcoin may also react less to PPI.
+6. **One run.** The result is reported whatever it is.
