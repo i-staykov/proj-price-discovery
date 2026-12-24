@@ -45,10 +45,25 @@ can match a price that does not move yet. We improved the model one change at a 
 
 *Each row keeps the changes above it. The last row is our main result.*
 
+## Test on new data
+
+The improved model was built after seeing the data, so we tested it on releases we had never opened. The
+rules were [public](PREREGISTRATION.md) first: change nothing, run once, and pass if at most 10 of 200
+placebos fit as well as the real data.
+
+<!-- unseen -->
+| Data | Days | Half-time in seconds | Half-time, placebo | Placebos that fit as well |
+| :-- | --: | :-- | --: | --: |
+| Data used to build the model | 135 | 2.9 (2.0 to 4.3) | 1.2 | 0 of 200 |
+| New CPI and jobs reports | 8 | 1.5 (1.2 to 2.4) | 1.3 | 7 of 200 |
+| Producer price reports (PPI) | 58 | 3.5 (1.7 to 10.6) | 3.3 | 8 of 200 |
+<!-- /unseen -->
+
+**Both groups pass, but not by much.** Prices keep a direction after new releases too. The half-time itself
+is not confirmed: in both new groups, placebo data give nearly the same number.
+
 ## What to keep in mind
 
-- **The improved model was built after seeing the data**, so only new releases can really test it. The
-  rules for that test are in the [plan](PREREGISTRATION.md).
 - **The start of the clock matters.** Later starts skip the first jump and measure only the slow tail,
   which gives 15 to 22 seconds. Starting at the release gives 17. One curve is too simple for a jump and
   a tail. A direct estimate without the model shows the same shape: 48% of the reaction after 2 seconds

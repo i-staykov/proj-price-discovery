@@ -26,3 +26,9 @@ def test_readme_text_matches_the_results():
         f"Across very different markets it was {n['CoveredAny']}",
     ):
         assert claim in readme, claim
+
+
+def test_unseen_result_is_described_correctly():
+    unseen = json.loads((ROOT / "results/unseen.json").read_text())
+    assert all(group["passed"] for group in unseen.values())
+    assert "Both groups pass" in (ROOT / "README.md").read_text()

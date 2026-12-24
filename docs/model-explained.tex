@@ -51,7 +51,7 @@ Ivaylo Staykov and Peter Staykov\par\vspace{1mm}
 \entry{Data and price moves}{data}
 \entry{Model and estimation}{model}
 \entry{Placebo test and improved model}{placebo}
-\entry{Results and robustness}{results}
+\entry{Results, robustness and test on new data}{results}
 \entry{Conclusions}{conclusions}
 \end{enumerate}
 \end{frame}
@@ -258,6 +258,23 @@ With the clock at 1 s, other choices give \OthersLow{} to \OthersHigh{} s for th
 \LaterHigh{} s. A start at 0 s includes the quiet second, which the curve cannot describe.
 \end{frame}
 
+\begin{frame}{Test on new data}
+We built the improved model after seeing the data. So we tested it once on releases we had never opened, with
+rules published first: change nothing, and pass if at most 10 of 200 placebos fit as well.\par\vspace{3mm}
+\centering\small
+\begin{tabular}{@{}lrlrr@{}}
+\toprule
+& Days & Half-time in s (95\%) & Placebo & Fit as well\\
+\midrule
+\UnseenRows
+\bottomrule
+\end{tabular}\par\vspace{4mm}
+\raggedright\normalsize
+Both groups pass, but not by much. Prices keep a direction after new releases too.\par\vspace{2mm}
+The half-time itself is not confirmed: in both new groups, placebo data give nearly the same number.\par\vspace{3mm}
+\aside{New reports: August to December 2026. PPI: producer price index, also published at 08:30, 2018 to 2026.}
+\end{frame}
+
 \begin{frame}{Conclusions}\label{conclusions}
 \begin{columns}[t,onlytextwidth]
 \begin{column}{0.47\textwidth}
@@ -267,13 +284,14 @@ With the clock at 1 s, other choices give \OthersLow{} to \OthersHigh{} s for th
 \HalfTime{} s.
 \item In the first second, the price barely moves. Perhaps the news takes about a second to reach traders.
 \item Our planned model gave \Planned{}~s, but also \PlannedFlipped{}~s on placebo data, so we improved it.
+\item The improved model also passes a test on new data, but not by much.
 \end{itemize}
 \end{column}
 \begin{column}{0.47\textwidth}
 \textbf{Limitations}
 \begin{itemize}
-\item Our planned check failed, and we built the improved model after seeing the data. New reports are the real
-test.
+\item Our planned check failed, and we built the improved model after seeing the data. The new data do not
+confirm the half-time.
 \item The result depends on starting the clock after 1 s. One curve is too simple for a jump and a tail.
 \item In simulations of a market like this one, \Covered{} of \Studies{} intervals contained the true value, but
 only \CoveredAny{} across very different markets.
