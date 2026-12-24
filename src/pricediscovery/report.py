@@ -135,7 +135,11 @@ def write(root: Path) -> None:
         for step in results["flip_test"]
     )
     new, ppi = unseen.values()
+    last_flips = results["flip_test"][-1]["flipped_scores"]
     values |= {
+        "UnseenBeaten": str(
+            100 - 100 * max(g["flips_as_good"] for g in unseen.values()) // len(last_flips)
+        ),
         "NewKept": str(new["days"]["kept"]),
         "NewAsGood": str(new["flips_as_good"]),
         "PpiKept": str(ppi["days"]["kept"]),
