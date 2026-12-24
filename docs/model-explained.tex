@@ -193,6 +193,31 @@ the first second. The model can only match that with a slow speed.\par\vspace{1.
 \end{frame}
 
 \begin{frame}{Improved model}
+\small\vspace{-2mm}
+\[ \underbrace{R(t)}_{\substack{\text{price move}\\\text{since 1 s}}} \;=\;
+{\color{blue}M \cdot \underbrace{\frac{1-e^{-\lambda (t-1)}}{1-e^{-\lambda H}}}_{\substack{\text{same curve, but the clock}\\
+\text{starts after 1 second}}}}
+\;+\; \underbrace{\text{noise}}_{\substack{\text{variance per second:}\\\sigma^2\left(1 + a\,e^{-(t-1)/\tau}\right)}} \]
+\begin{twocol}
+\begin{column}{0.51\textwidth}
+Just after a report, prices jump around more than usual, in both directions. So the noise now starts high and
+fades:
+\begin{itemize}
+\item $a \approx \NoiseExtra$ is the extra noise at the start: the variance is $1+a \approx \NoiseTotal$ times normal, so
+the noise level is $\sqrt{\NoiseTotal} \approx \NoiseStart$ times normal.
+\item $\tau \approx \NoiseDecay$ s is how fast it fades: every \NoiseDecay{} s, the extra variance shrinks to 37\%
+($1/e$).
+\end{itemize}
+\end{column}
+\begin{column}{0.47\textwidth}\hfill\chart{noise_curve}\end{column}
+\end{twocol}
+\vspace{1mm}
+$a$ and $\tau$ are the same for all days and are estimated together with the speed. We also use 13 prices per day
+instead of 5, because the curve needs no extra parameters for them.
+\end{frame}
+
+\begin{frame}{From the first to the improved model}
+We added one change at a time. Each row includes all the changes above it.\par\vspace{3mm}
 \centering
 \begin{tabular}{@{}lrrrr@{}}
 \toprule
@@ -201,14 +226,11 @@ the first second. The model can only match that with a slow speed.\par\vspace{1.
 \midrule
 \StepRows
 \bottomrule
-\end{tabular}\par\vspace{2mm}
+\end{tabular}\par\vspace{4mm}
 \raggedright
-Starting the clock after the quiet first second brings the half-time down. From then on, no placebo matches the
-real data: prices do keep a direction.\par\vspace{2.5mm}
-Noise is strongest just after a report and then fades. Its variance per second is now
-$\sigma^2\,(1 + a\,e^{-t/\tau})$. The noise level starts at \NoiseStart{} times its later value and fades
-within minutes ($\tau \approx \NoiseDecay$ s). This describes the data much better.\par\vspace{2.5mm}
-\aside{Each row keeps the changes above it. The noise curve adds \FitGain{} to the log likelihood with two
+The later clock start brings the half-time down. From then on, no placebo matches the real data: prices do keep
+a direction. The fading noise hardly changes the half-time, but it describes the data much better.\par\vspace{3mm}
+\aside{The last row is the improved model. The noise curve adds \FitGain{} to the log likelihood with two
 parameters. We made all changes after seeing the data, so they are exploratory.}
 \end{frame}
 

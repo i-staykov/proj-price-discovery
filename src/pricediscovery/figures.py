@@ -145,6 +145,19 @@ def placebo(fig, results):
     ax.set_xticks(x, ["0", *TICKS.values()])
 
 
+def noise_curve(fig, results):
+    ax, seconds = fig.subplots(), np.arange(0, 361)
+    extra = results["noise_start"] ** 2 - 1
+    level = np.sqrt(1 + extra * np.exp(-seconds / results["noise_decay"]))
+    ax.plot(seconds / 60, level, color=RELEASE, label="Improved model")
+    ax.axhline(1, color=ORDINARY, ls=DASHED, label="First model")
+    ax.set_xlim(0, 6)
+    ax.set_ylim(0, 3)
+    ax.set_xlabel("Minutes since the clock started")
+    ax.set_ylabel("Noise level (1 = normal)")
+    ax.legend(frameon=False, loc="upper right")
+
+
 def pattern(fig, results):
     """The moves of one day against the pattern that a fast and a slow reaction predict."""
     day = results["pattern"]
@@ -267,6 +280,7 @@ PANELS = {
     decomposition: (5.4, 1.3),
     inputs: (2.75, 2.0),
     placebo: (2.55, 2.3),
+    noise_curve: (2.55, 1.6),
     pattern: (2.8, 1.5),
     speed_curves: (2.45, 2.1),
     direct: (2.6, 2.2),

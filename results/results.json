@@ -434,7 +434,7 @@
    ]
   },
   {
-   "label": "Clock starts after 1 s",
+   "label": "+ clock starts after 1 s",
    "half_time": 3.122343324472565,
    "score": -1504.3569790302722,
    "log_likelihood": -1501.4258923770308,
@@ -645,7 +645,7 @@
    ]
   },
   {
-   "label": "Noise fades over time",
+   "label": "+ noise fades over time",
    "half_time": 3.3443556901479217,
    "score": -1434.0318561121692,
    "log_likelihood": -1430.7523956133,
@@ -856,7 +856,7 @@
    ]
   },
   {
-   "label": "13 prices per day, not 5",
+   "label": "+ 13 prices per day, not 5",
    "half_time": 2.85120838288549,
    "score": -4599.366833937564,
    "log_likelihood": -4595.725184201301,
