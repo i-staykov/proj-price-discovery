@@ -283,3 +283,7 @@ Run once, after the rules above were on `main` (commit `c1773a7`). Both groups p
 3. **Reading.** Prices keep a direction after unseen releases too. The half-time itself is not confirmed,
    because placebo data give nearly the same value in both groups. The direct estimate is too uncertain to
    help: after 2 s its intervals run from below 0% to above 100%.
+4. **Seconds or minutes, added after the result.** With a true half-time of one minute after the clock
+   starts, 1 of 100 simulated studies with 8 days and 2 of 100 with 58 days gave an interval that ends
+   within 11 s of the release, as both groups do. So the new data also support the plan's claim of a
+   half-time under 60 s.

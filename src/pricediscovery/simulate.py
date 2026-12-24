@@ -42,6 +42,13 @@ def market_like_ours(seed):
     return -1.0, simulate_days(rng, -1.0, 1.9, 2.8, 0.2, (6, 60))
 
 
+def slow_study(days, seed):
+    """Upper end of the interval when the true half-time is one minute after the clock starts."""
+    rng = np.random.default_rng([3, days, seed])
+    returns = simulate_days(rng, np.log(np.log(2) / 60), 1.9, 2.8, 0.2, (6, 60), days)
+    return fit(returns).half_time()[2]
+
+
 def verdict(study, seed) -> str:
     centre, returns = study(seed)
     truth = half_time(centre, HORIZONS[-1])
@@ -55,6 +62,13 @@ def main() -> None:
         for study in (any_market, market_like_ours):
             verdicts = pool.map(verdict, [study] * STUDIES, range(STUDIES))
             result[study.__name__] = Counter(verdicts)
+        # The unseen test has 8 and 58 days. Its longest interval ends about 11 s after the release.
+        result["slow_but_interval_below_11_s"] = {
+            str(days): int(
+                sum(np.array(list(pool.map(slow_study, [days] * STUDIES, range(STUDIES)))) < 10)
+            )
+            for days in (8, 58)
+        }
     RESULT.parent.mkdir(exist_ok=True)
     RESULT.write_text(json.dumps(result, indent=1) + "\n")
     print(result)

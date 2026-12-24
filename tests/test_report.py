@@ -22,6 +22,7 @@ def test_readme_text_matches_the_results():
         f"which gives {n['LaterLow']} to {n['LaterHigh']} seconds",
         f"Starting at the release gives {n['ClockZero']}",
         f"{n['DirectTwo']}% of the reaction after 2 seconds and {n['DirectHalfMinute']}% after 30",
+        f"at most {n['SlowButShort']} of {n['Studies']} simulated studies",
         f"{n['Covered']} of {n['Studies']} contained the truth",
         f"Across very different markets it was {n['CoveredAny']}",
     ):

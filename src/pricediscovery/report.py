@@ -117,6 +117,7 @@ def numbers(results, simulation) -> dict[str, str]:
         "ExampleMinute": f"{example[60]:.1f}",
         "Studies": str(simulation["studies"]),
         "Covered": str(ours["covered"]),
+        "SlowButShort": str(max(simulation["slow_but_interval_below_11_s"].values())),
         "CoveredAny": str(simulation["any_market"]["covered"]),
     }
 

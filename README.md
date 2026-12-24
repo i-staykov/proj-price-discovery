@@ -59,9 +59,11 @@ placebos fit as well as the real data.
 | Producer price reports (PPI) | 58 | 3.5 (1.7 to 10.6) | 3.3 | 8 of 200 |
 <!-- /unseen -->
 
-**Both groups pass, but not by much.** Prices keep a direction after new releases too. The half-time itself
-is not confirmed, because placebo data give nearly the same number. A placebo keeps the size of every move,
-so its large moves come at the same times. It only loses the direction, and that makes it fit worse.
+**Both groups pass, but not by much.** Prices keep a direction after new releases too.
+
+**The reaction takes seconds, not minutes.** With a true half-time of one minute, at most 2 of 100 simulated
+studies gave intervals this short. The exact number stays open: a placebo keeps the size of every move, so
+its half-time is similar.
 
 ## What to keep in mind
 
